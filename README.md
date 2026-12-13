@@ -31,6 +31,21 @@ Su tablet e telefono il gioco va a schermo intero, con una croce direzionale (an
 - Rosso: fiammata più lunga.
 - Verde: corri più veloce.
 
+## Giocare in rete (stesso Wi-Fi)
+
+Ognuno gioca sul proprio telefono o tablet, fino a 4 giocatori.
+
+1. Aprite tutti il gioco dall'indirizzo GitHub Pages, collegati allo stesso Wi-Fi.
+2. Su un dispositivo premete **Gioca in rete → Crea partita**: compare un codice, per esempio `TIGRE42`. Chi crea la partita è Scintilla.
+3. Sugli altri dispositivi premete **Gioca in rete**, scrivete il codice e premete **Entra**.
+4. Chi ha creato la partita sceglie se dare i posti liberi al computer e preme **Inizia**.
+
+Il numero di round è quello scelto nel menu da chi crea la partita.
+
+I dispositivi si parlano direttamente tra loro. Serve Internet solo all'inizio, per trovarsi con il codice: lo fa il servizio gratuito PeerJS.
+
+Se non si collegano, a volte la colpa è di una rete "ospiti" o aziendale che isola i dispositivi tra loro. In quel caso provate l'hotspot di un telefono.
+
 ## Installarlo come app
 
 Apri la pagina del gioco dal telefono o dal tablet e scegli **Aggiungi alla schermata Home** (su iPhone e iPad dal tasto Condividi di Safari, su Android dal menu di Chrome). Comparirà l'icona di Botti e il gioco si aprirà a schermo intero, come un'app.
