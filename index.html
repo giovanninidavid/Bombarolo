@@ -827,10 +827,13 @@ function hostConn(c){
 function hostLobby(){if(!net||net.started)return;const ids=lobbyIds(),total=net.fill?4:ids.length;
   netBox(`<h2>Partita creata</h2><p>Sugli altri dispositivi premi "Gioca in rete" e scrivi questo codice:</p><div class="code">${net.code.replace(/(\d+)$/,' $1')}</div>
    ${chips4(ids,net.fill)}
+   <span class="lbl">Scenario</span>
+   <div class="seg" id="nth">${[['classic','Classico'],['neo','Futurista'],['b3','3D a blocchi']].map(([k,n])=>`<button data-th="${k}" aria-pressed="${theme===k}">${n}</button>`).join('')}</div>
    <label class="chk"><input type="checkbox" id="nfill" ${net.fill?'checked':''}> Posti liberi al computer</label>
    <p class="nst" id="nst" role="status">${ids.length<2?'In attesa che qualcuno entri...':'Pronti! Si gioca al meglio di '+target+' round.'}</p>
    <div class="seg"><button class="go" id="nstart" ${total<2?'disabled':''}>Inizia</button><button id="ncancel">Annulla</button></div>`);
   $('nfill').onchange=e=>{net.fill=e.target.checked;hostLobby()};
+  $('nth').onclick=e=>{const b=e.target.closest('button');if(b){setTheme(b.dataset.th);hostLobby()}};
   $('nstart').onclick=()=>{audio();hostStart()};
   $('ncancel').onclick=()=>{$('ov3').hidden=true;menu()};
 }
