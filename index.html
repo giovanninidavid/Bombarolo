@@ -109,6 +109,7 @@ kbd{font:600 14px var(--pix);background:var(--ink);color:#163a6b;border-radius:5
 @media(max-width:600px){header{padding:10px 12px 8px}header p{display:none}main{padding:12px 8px 32px}.cab{padding:8px;border-radius:16px}.st{display:none}}
 #ov3 .box{max-width:560px}
 :where(html.nozoom,html.nozoom *){touch-action:pan-x pan-y}html.nozoom,html.nozoom body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+html.nozoom,html.nozoom *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .code .ph{color:#ffffff55}
 .pick{display:grid;gap:12px;width:100%}.pick>div{display:grid;gap:8px;justify-items:center}
 .wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
@@ -593,6 +594,8 @@ for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventLi
 document.addEventListener('touchmove',e=>{if(zoomLocked()&&(e.touches.length>1||e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 let lastTap=0;document.addEventListener('touchend',e=>{if(!zoomLocked())return;const n=Date.now();if(n-lastTap<350&&e.touches.length===0&&!e.target.closest('button,input,a'))e.preventDefault();lastTap=n},{passive:false});
 document.addEventListener('dblclick',e=>{if(zoomLocked())e.preventDefault()},{passive:false});
+/* niente menu copia/incolla né selezione con la pressione lunga durante la partita */
+for(const ev of['contextmenu','selectstart','dragstart'])document.addEventListener(ev,e=>{if(zoomLocked())e.preventDefault()});
 
 /* ---------- input ---------- */
 const KB=[{KeyW:0,KeyS:1,KeyA:2,KeyD:3,Space:'b'},{ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,Enter:'b',NumpadEnter:'b',ShiftRight:'b'},{KeyI:0,KeyK:1,KeyJ:2,KeyL:3,KeyO:'b'},{Numpad8:0,Numpad5:1,Numpad4:2,Numpad6:3,Numpad0:'b'}];
