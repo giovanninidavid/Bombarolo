@@ -348,12 +348,18 @@ function danger(extra){
   for(const k of flames.keys())d[k]=0;
   return d;
 }
-function bfs(s,ok){const dist=new Int16Array(N).fill(-1),first=new Int8Array(N).fill(-1),q=[s];dist[s]=0;
-  for(let i=0;i<q.length;i++){const k=q[i];for(let d=0;d<4;d++){const nk=k+D4[d][0]+D4[d][1]*W;if(dist[nk]>=0||!ok(nk,dist[k]+1))continue;dist[nk]=dist[k]+1;first[nk]=dist[k]===0?d:first[k];q.push(nk)}}
+function bfs(s,ok){const tl=tunY()*W,tr=tl+W-1,dist=new Int16Array(N).fill(-1),first=new Int8Array(N).fill(-1),q=[s];dist[s]=0;
+  for(let i=0;i<q.length;i++){const k=q[i];for(let d=0;d<4;d++){let nk=k+D4[d][0]+D4[d][1]*W;
+    /* passaggio segreto: chi entra in un'uscita sbuca dall'altra */
+    if(nk===tl&&d===2||nk===tr&&d===3){if(!ok(nk,dist[k]+1))continue;nk=nk===tl?tr:tl}
+    if(dist[nk]>=0||!ok(nk,dist[k]+1))continue;dist[nk]=dist[k]+1;first[nk]=dist[k]===0?d:first[k];q.push(nk)}}
   return{dist,first,q}}
 function think(p){
-  const here=p.y*W+p.x,D=danger(),step=1/p.spd,en=players.find(q=>q!==p&&q.alive);
-  const pass=(k,s)=>g[k]===0&&!bombAt(k)&&!flames.has(k)&&D[k]>(s+1)*step+.25;
+  /* con lo scudo da pompiere le fiamme che si spengono prima della fine dello scudo non contano */
+  const shD=D=>{if(p.sh>0)for(let k=0;k<N;k++)if(D[k]+.6<p.sh)D[k]=Infinity;return D};
+  const fl=k=>flames.has(k)&&!(flames.get(k)+.1<p.sh);
+  const here=p.y*W+p.x,D=shD(danger()),step=1/p.spd,en=players.find(q=>q!==p&&q.alive);
+  const pass=(k,s)=>g[k]===0&&!bombAt(k)&&!fl(k)&&D[k]>(s+1)*step+.25;
   if(D[here]<Infinity){
     const r=bfs(here,pass);const best=r.q.find(k=>D[k]===Infinity);
     return best!==undefined?r.first[best]:-1;
@@ -362,14 +368,14 @@ function think(p){
   const crateIn=k=>blast(k%W,(k/W)|0,p.r).some(j=>g[j]>=2);
   const hitsEn=k=>ek>=0&&blast(k%W,(k/W)|0,p.r).includes(ek);
   if(p.ai.cool<=0&&bombs.filter(b=>b.o===p.id).length<p.max&&(hitsEn(here)||crateIn(here))){
-    const nb={k:here,x:p.x,y:p.y,r:p.r,t:2.7},D2=danger(nb);
-    const r=bfs(here,(k,s)=>g[k]===0&&!bombAt(k)&&!flames.has(k)&&D2[k]>(s+1)*step+.3);
+    const nb={k:here,x:p.x,y:p.y,r:p.r,t:2.7},D2=shD(danger(nb));
+    const r=bfs(here,(k,s)=>g[k]===0&&!bombAt(k)&&!fl(k)&&D2[k]>(s+1)*step+.3);
     if(r.q.some(k=>D2[k]===Infinity&&r.dist[k]*step<1.9)){bombReq[p.id]=true;p.ai.cool=.5;return -1}
   }
-  const r=bfs(here,k=>g[k]===0&&!bombAt(k)&&!flames.has(k)&&D[k]===Infinity);
+  const r=bfs(here,k=>g[k]===0&&!bombAt(k)&&!fl(k)&&D[k]===Infinity);
   let best=-1,bs=1e9;
   for(const k of r.q){const s=r.dist[k];let sc=1e9;
-    if(pu[k])sc=s-4;else if(hitsEn(k))sc=s+1;else if(crateIn(k))sc=s+3;
+    if(pu[k])sc=s-(pu[k].t==='shield'?8:4);else if(hitsEn(k))sc=s+1;else if(crateIn(k))sc=s+3;
     sc+=noise[k];if(sc<bs){bs=sc;best=k}}
   if(best>=0&&best!==here)return r.first[best];
   const opts=[0,1,2,3].filter(d=>{const k=here+D4[d][0]+D4[d][1]*W;return g[k]===0&&!bombAt(k)&&D[k]===Infinity});
