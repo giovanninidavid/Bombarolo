@@ -580,14 +580,16 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
 /* ---------- input ---------- */
 const KB=[{KeyW:0,KeyS:1,KeyA:2,KeyD:3,Space:'b'},{ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,Enter:'b',NumpadEnter:'b',ShiftRight:'b'},{KeyI:0,KeyK:1,KeyJ:2,KeyL:3,KeyO:'b'},{Numpad8:0,Numpad5:1,Numpad4:2,Numpad6:3,Numpad0:'b'}];
 function who(code){for(let i=0;i<4;i++)if(code in KB[i]){if(mode!=='4p'&&i>1)return null;const pl=mode==='cpu'?0:mode==='net'?(net?net.slot:0):i;if(pl<0)return null;return[pl,KB[i][code]]}return null}
+const typing=e=>{const t=e.target;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)};
 addEventListener('keydown',e=>{
+  if(typing(e))return;
   if(e.code==='KeyP'||e.code==='Escape'){if(state==='pause'){$('ovb').firstChild.click()}else pause();return}
   const w=who(e.code);if(!w)return;
   if(state==='menu'||state==='over'||state==='pause'){if(e.code==='Space'||e.code==='Enter')return;}
   e.preventDefault();const[pl,a]=w;
   if(a==='b'){if(!e.repeat)bombReq[pl]=true}else if(!held[pl].includes(a))held[pl].push(a);
 });
-addEventListener('keyup',e=>{const w=who(e.code);if(!w)return;const[pl,a]=w;if(a!=='b'){const i=held[pl].indexOf(a);if(i>=0)held[pl].splice(i,1)}});
+addEventListener('keyup',e=>{if(typing(e))return;const w=who(e.code);if(!w)return;const[pl,a]=w;if(a!=='b'){const i=held[pl].indexOf(a);if(i>=0)held[pl].splice(i,1)}});
 addEventListener('blur',()=>{for(const h of held)h.length=0});
 const plOf=el=>mode==='cpu'?0:mode==='net'?Math.max(0,net?net.slot:0):+el.dataset.p;
 for(const dp of document.querySelectorAll('.dp')){
