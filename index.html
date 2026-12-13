@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" id="vp" content="width=device-width, initial-scale=1">
 <title>Botti nel Labirinto</title>
 <meta name="claude:search" content="Gioco in grafica cartoon morbida, ispirato agli arcade anni '80, in cui due robottini piazzano bombe in un labirinto a griglia, fanno saltare casse di legno, blocchi di carta e pietre da colpire due volte, raccolgono potenziamenti e cercano di colpire l'avversario. Si gioca in due o in quattro sulla stessa tastiera o sullo stesso tablet, in due su tablet con croci direzionali touch (anche in diagonale) ai lati dello schermo, o contro il computer, anche in rete tra più dispositivi sullo stesso Wi-Fi, a round, con prato verde, blocchi lucidi arrotondati e fiammelle animate. Genere: maze bomber, party game, arcade retrò.">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -108,6 +108,7 @@ kbd{font:600 14px var(--pix);background:var(--ink);color:#163a6b;border-radius:5
 .c1 h3{color:var(--p1)}.c2 h3{color:var(--p2)}.c3 h3{color:var(--p3)}.c4 h3{color:var(--p4)}
 @media(max-width:600px){header{padding:10px 12px 8px}header p{display:none}main{padding:12px 8px 32px}.cab{padding:8px;border-radius:16px}.st{display:none}}
 #ov3 .box{max-width:560px}
+:where(html.nozoom,html.nozoom *){touch-action:pan-x pan-y}html.nozoom,html.nozoom body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 .code .ph{color:#ffffff55}
 .pick{display:grid;gap:12px;width:100%}.pick>div{display:grid;gap:8px;justify-items:center}
 .wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
@@ -434,7 +435,7 @@ function roundOver(w){
 function showOv(t,p,btns){$('ovt').textContent=t;$('ovp').textContent=p;const b=$('ovb');b.innerHTML='';
   btns.forEach(([l,f],i)=>{const e=document.createElement('button');e.textContent=l;if(!i)e.className='go';e.onclick=()=>{audio();$('ov2').hidden=true;f()};b.appendChild(e)});
   $('ov2').hidden=false;b.firstChild.focus()}
-function menu(){netClose();const bc=document.body.classList;bc.remove('full','net','client');mode=menuMode;try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}fit();state='menu';$('ov2').hidden=true;$('ov').hidden=false;$('start').focus()}
+function menu(){netClose();const bc=document.body.classList;bc.remove('full','net','client');lockZoom(false);mode=menuMode;try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}fit();state='menu';$('ov2').hidden=true;$('ov').hidden=false;$('start').focus()}
 function pause(){if(net&&net.role==='client')return;if(state==='play'||state==='ready'){const prev=state;state='pause';showOv('Pausa','Il gioco è fermo.',[['Riprendi',()=>{state=prev}],['Menu',menu]])}}
 function hud(){
   const nm=NAMES();$('nm1').textContent=nm[1];
@@ -584,6 +585,15 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     for(const p of players){const i=p.id;$('st'+i).textContent=`Bombe ${p.max} · Fiamma ${p.r} · Vel ${p.lvS+1}`}}
   requestAnimationFrame(loop)}
 
+/* ---------- zoom bloccato mentre si gioca: niente pizzico né doppio tocco che spostano lo schermo ---------- */
+const VP0='width=device-width, initial-scale=1',VP1=VP0+', maximum-scale=1, user-scalable=no, viewport-fit=cover';
+function lockZoom(on){document.documentElement.classList.toggle('nozoom',on);$('vp').setAttribute('content',on?VP1:VP0)}
+const zoomLocked=()=>document.documentElement.classList.contains('nozoom');
+for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>{if(zoomLocked())e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(zoomLocked()&&(e.touches.length>1||e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
+let lastTap=0;document.addEventListener('touchend',e=>{if(!zoomLocked())return;const n=Date.now();if(n-lastTap<350&&e.touches.length===0&&!e.target.closest('button,input,a'))e.preventDefault();lastTap=n},{passive:false});
+document.addEventListener('dblclick',e=>{if(zoomLocked())e.preventDefault()},{passive:false});
+
 /* ---------- input ---------- */
 const KB=[{KeyW:0,KeyS:1,KeyA:2,KeyD:3,Space:'b'},{ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,Enter:'b',NumpadEnter:'b',ShiftRight:'b'},{KeyI:0,KeyK:1,KeyJ:2,KeyL:3,KeyO:'b'},{Numpad8:0,Numpad5:1,Numpad4:2,Numpad6:3,Numpad0:'b'}];
 function who(code){for(let i=0;i<4;i++)if(code in KB[i]){if(mode!=='4p'&&i>1)return null;const pl=mode==='cpu'?0:mode==='net'?(net?net.slot:0):i;if(pl<0)return null;return[pl,KB[i][code]]}return null}
@@ -623,7 +633,7 @@ $('start').onclick=()=>{audio();
   mode=menuMode;const bc=document.body.classList;bc.toggle('cpu',mode==='cpu');bc.toggle('two',mode==='2p');bc.toggle('four',mode==='4p');
   goFull();
   $('ov').hidden=true;score=[0,0,0,0];newRound()};
-function goFull(){if(!matchMedia('(pointer:coarse)').matches)return;document.body.classList.add('full');try{const q=document.documentElement.requestFullscreen?.();if(q)q.catch(()=>{})}catch(e){}
+function goFull(){if(!matchMedia('(pointer:coarse)').matches)return;document.body.classList.add('full');lockZoom(true);try{const q=document.documentElement.requestFullscreen?.();if(q)q.catch(()=>{})}catch(e){}
   try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}}
 
 /* ---------- rete (stesso Wi-Fi): chi crea la partita fa da arbitro, gli altri mandano solo i comandi ---------- */
