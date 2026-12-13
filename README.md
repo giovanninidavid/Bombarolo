@@ -30,6 +30,11 @@ Su tablet e telefono il gioco va a schermo intero, con una croce direzionale (an
 - Blu: una bomba in più alla volta.
 - Rosso: fiammata più lunga.
 - Verde: corri più veloce.
+- **Scudo da pompiere** (giallo): per 5 secondi le fiamme non ti fanno niente e il robot porta l'elmetto da pompiere.
+
+## Passaggio segreto
+
+A metà campo c'è un'uscita viola su ogni lato. Esci da una parte e rientri dall'altra. Le fiamme non ci passano.
 
 ## Giocare in rete (stesso Wi-Fi)
 

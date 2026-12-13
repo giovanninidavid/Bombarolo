@@ -223,6 +223,8 @@ body.client .pz{display:none!important}
       <li><span class="sw" style="background:#4a7dff">+1</span>Una bomba in più alla volta</li>
       <li><span class="sw" style="background:#ff5a3c">&#9650;</span>Fiammata più lunga</li>
       <li><span class="sw" style="background:#2fbf71">&#187;</span>Corri più veloce</li>
+      <li><span class="sw" style="background:#f2a900">&#10010;</span>Scudo da pompiere: 5 secondi senza paura delle fiamme</li>
+      <li><span class="sw" style="background:#6b4fd8">&#8596;</span>Passaggio segreto: esci da un lato a metà campo e rientri dall'altro</li>
       <li><span class="sw" style="background:#fffefa;color:#7aa6d6;box-shadow:inset 0 -4px 0 #e0dccb">&#8801;</span>Carta: brucia anche dietro una cassa e lascia passare la fiamma</li>
       <li><span class="sw" style="background:#b3ada3;color:#3d3a35;box-shadow:inset 0 -4px 0 #6f6a63">2</span>Pietra: alla prima bomba si crepa, alla seconda si rompe</li>
     </ul></div>
@@ -243,7 +245,10 @@ const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 cv.width=W*T;cv.height=H*T;
 const $=id=>document.getElementById(id);
 const COL=['#ff5d73','#4fb8ff','#3ed17a','#b07cff'],DARK=['#c22f4a','#1f74c4','#1e8f4a','#6f3fc8'];
-const PU={bomb:'#4a7dff',fire:'#ff5a3c',speed:'#2fbf71'};
+const PU={bomb:'#4a7dff',fire:'#ff5a3c',speed:'#2fbf71',shield:'#f2a900'};
+const rndPU=()=>{const r=Math.random();return r<.34?'bomb':r<.66?'fire':r<.86?'speed':'shield'};
+/* passaggio segreto: la riga a metà campo esce a sinistra e rientra a destra */
+const tunY=()=>{const m=(H-1)>>1;return m%2?m:m-1};
 let noise=new Float32Array(N),noiseT=0,g,pu,hid,bombs,flames,players,mode='cpu',target=3,score=[0,0,0,0],state='menu',clock=150,shake=0,endT=0,readyT=0,anim=0,parts=[];
 const held=[[],[],[],[]],bombReq=[false,false,false,false],touchDir=[[],[],[],[]];
 const NP=()=>mode==='4p'?4:2;
@@ -269,25 +274,26 @@ function newRound(){
   g=new Uint8Array(N);pu={};hid={};bombs=[];flames=new Map();parts=[];shake=0;clock=150;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;
     if(x===0||y===0||x===W-1||y===H-1||(x%2===0&&y%2===0))g[k]=1;
-    else if(!spawnSafe.has(k)&&Math.random()<.72){g[k]=2;if(Math.random()<.4){const r=Math.random();hid[k]=r<.38?'bomb':r<.74?'fire':'speed'}}}
+    else if(!spawnSafe.has(k)&&Math.random()<.72){g[k]=2;if(Math.random()<.4){hid[k]=rndPU()}}}
+  {const ty=tunY();for(const x of[0,1,W-2,W-1]){g[ty*W+x]=0;delete hid[ty*W+x]}}
   /* 5 paper blocks, taken from random crates */
   const cr=[];for(let k=0;k<N;k++)if(g[k]===2)cr.push(k);
-  for(let n=0;n<5&&cr.length;n++){const k=cr.splice((Math.random()*cr.length)|0,1)[0];g[k]=3;if(!hid[k]&&Math.random()<.5){const q=Math.random();hid[k]=q<.38?'bomb':q<.74?'fire':'speed'}}
+  for(let n=0;n<5&&cr.length;n++){const k=cr.splice((Math.random()*cr.length)|0,1)[0];g[k]=3;if(!hid[k]&&Math.random()<.5){hid[k]=rndPU()}}
   /* 6 stone blocks: two bombs to break */
-  for(let n=0;n<6&&cr.length;n++){const k=cr.splice((Math.random()*cr.length)|0,1)[0];g[k]=4;if(!hid[k]&&Math.random()<.5){const q=Math.random();hid[k]=q<.38?'bomb':q<.74?'fire':'speed'}}
+  for(let n=0;n<6&&cr.length;n++){const k=cr.splice((Math.random()*cr.length)|0,1)[0];g[k]=4;if(!hid[k]&&Math.random()<.5){hid[k]=rndPU()}}
   const ids=mode==='net'?net.ids:NP()===4?[0,1,2,3]:[0,1],SP=[[1,1,2],[W-2,H-2,0],[W-2,1,1],[1,H-2,0]];
   players=ids.map(i=>mk(i,...SP[i]));
   for(const p of players){p.cpu=mode==='cpu'?p.id===1:mode==='net'&&net.cpu.has(p.id);p.remote=mode==='net'&&p.id!==0&&!p.cpu}
   if(mode==='net'&&net)net.rd=(net.rd||0)+1;
   state='ready';readyT=1.6;hud();
 }
-function mk(id,x,y,dir){return{id,x,y,tx:x,ty:y,t:0,mv:false,dir,max:1,r:2,spd:3.6,lvS:0,alive:true,die:0,step:0,cpu:false,ai:{wait:0,cool:0}}}
+function mk(id,x,y,dir){return{id,x,y,tx:x,ty:y,t:0,mv:false,dir,max:1,r:2,spd:3.6,lvS:0,alive:true,die:0,step:0,sh:0,cpu:false,ai:{wait:0,cool:0}}}
 
 /* ---------- helpers ---------- */
 const bombAt=k=>bombs.some(b=>b.k===k);
 const tileOf=p=>p.mv&&p.t>.5?p.ty*W+p.tx:p.y*W+p.x;
 /* flame rule: walls stop it; wood stops it but paper right behind the wood still burns; paper lets it through */
-function blast(bx,by,r){const out=[by*W+bx];for(const[dx,dy]of D4){let wood=false;for(let i=1;i<=r;i++){const k=(by+dy*i)*W+bx+dx*i,c=g[k];if(c===1||(wood&&c!==3))break;out.push(k);if(c===4||c===5)break;if(c===2)wood=true}}return out}
+function blast(bx,by,r){const out=[by*W+bx];for(const[dx,dy]of D4){let wood=false;for(let i=1;i<=r;i++){const xx=bx+dx*i;if(xx<0||xx>=W)break;const k=(by+dy*i)*W+xx,c=g[k];if(c===1||(wood&&c!==3))break;out.push(k);if(c===4||c===5)break;if(c===2)wood=true}}return out}
 /* ---------- debris: pieces fly with height, spin, bounce and cast shadows ---------- */
 const R=(a,b)=>a+Math.random()*(b-a);
 function piece(x,y,kind,c,o={}){const a=R(0,6.283),sp=R(o.s0||40,o.s1||170);
@@ -312,7 +318,7 @@ function place(p){
 function explode(b){
   bombs.splice(bombs.indexOf(b),1);
   const ks=[b.k];
-  for(const[dx,dy]of D4){let wood=false;for(let i=1;i<=b.r;i++){const k=(b.y+dy*i)*W+b.x+dx*i,c=g[k];
+  for(const[dx,dy]of D4){let wood=false;for(let i=1;i<=b.r;i++){const xx=b.x+dx*i;if(xx<0||xx>=W)break;const k=(b.y+dy*i)*W+xx,c=g[k];
     if(c===1||(wood&&c!==3))break;
     if(!wood){const ob=bombs.find(q=>q.k===k);if(ob){ob.t=Math.min(ob.t,.06);ks.push(k);break}}
     if(c===2){smash(k,'wood');ks.push(k);wood=true;continue}
@@ -328,7 +334,8 @@ function explodeFx(x,y){const bx=(x+.5)*T,by=(y+.5)*T;parts.push({kind:'ring',x:
   shake=Math.min(12,shake+6);boom()}
 /* effects and sounds: played here, and sent to the other devices when this one is the host */
 const FXS={smash:(k,ty)=>smashFx(k,ty),chips:k=>chips(k),boom:(x,y)=>explodeFx(x,y),place:()=>tone(220,.08,'square',.06,110),
-  grab:()=>{tone(523,.07,'square',.06);setTimeout(()=>tone(784,.1,'square',.06),70)},die:()=>tone(500,.6,'sawtooth',.08,60),go:()=>tone(660,.15,'square',.07),
+  grab:()=>{tone(523,.07,'square',.06);setTimeout(()=>tone(784,.1,'square',.06),70)},die:()=>tone(500,.6,'sawtooth',.08,60),go:()=>tone(660,.15,'square',.07),warp:(x,y)=>{tone(300,.18,'sine',.07,900);puff((x+.5)*T,(y+.5)*T,'#b9a6ff',5,1.2);puff((W-1-x+.5)*T,(y+.5)*T,'#b9a6ff',3)},
+  shield:()=>{tone(392,.1,'triangle',.08);setTimeout(()=>tone(587,.1,'triangle',.08),90);setTimeout(()=>tone(880,.18,'triangle',.08),180)},
   win:()=>{tone(523,.15);setTimeout(()=>tone(659,.15),150);setTimeout(()=>tone(784,.3),300)}};
 function fx(name,...a){FXS[name](...a);if(net&&net.role==='host'&&net.started)net.ev.push([name,...a])}
 
@@ -401,7 +408,9 @@ function tickFx(dt){
   shake=Math.max(0,shake-dt*30)}
 function advance(p,dt){let left=dt;
   if(p.mv){p.t+=p.spd*dt;p.step+=dt*p.spd;
-    if(p.t>=1){left=(p.t-1)/p.spd;p.x=p.tx;p.y=p.ty;p.t=0;p.mv=false;if(!net||net.role!=='client')grab(p)}else left=0}
+    if(p.t>=1){left=(p.t-1)/p.spd;p.x=p.tx;p.y=p.ty;p.t=0;p.mv=false;
+      if(p.y===tunY()&&(p.x===0&&p.dir===2||p.x===W-1&&p.dir===3)){p.x=p.tx=W-1-p.x;p.ox=p.oy=0;FXS.warp(p.x,p.y);if(net&&net.role==='host'&&net.started)net.ev.push(['warp',p.x,p.y])}
+      if(!net||net.role!=='client')grab(p)}else left=0}
   return left}
 function steerHuman(p,left){const c=humanDirs(p);
   if(p.mv){if(c.length===1&&c[0]===(p.dir^1)&&!bombAt(p.y*W+p.x)){   /* turn back mid-tile */
@@ -418,6 +427,7 @@ function update(dt){
   for(const b of [...bombs]){b.t-=dt;if(b.t<=0&&bombs.includes(b))explode(b)}
   for(const p of players){
     if(!p.alive){p.die+=dt;continue}
+    if(p.sh>0)p.sh=Math.max(0,p.sh-dt);
     if(p.remote){   /* in rete: la posizione arriva dal dispositivo del giocatore, qui si prosegue solo il passo in corso */
       if(p.mv){p.t=Math.min(1,p.t+p.spd*dt);p.step+=dt*p.spd}
       if((!p.mv||p.t<.5)&&pu[p.y*W+p.x])grab(p)}
@@ -427,14 +437,14 @@ function update(dt){
     else if(state==='play'&&!p.cpu)steerHuman(p,left)}
     if(bombReq[p.id]&&state==='play')place(p);
     bombReq[p.id]=false;
-    if(flames.has(tileOf(p))){p.alive=false;p.die=0;fx('die')}
+    if(flames.has(tileOf(p))&&!(p.sh>0)){p.alive=false;p.die=0;fx('die')}
   }
   if(state==='play'){const al=players.filter(p=>p.alive);if(al.length<=1){state='end';endT=1.3}}
   else if(state==='end'){endT-=dt;if(endT<=0){const al=players.filter(p=>p.alive);roundOver(al.length===1?al[0].id:-1)}}
 }
 function grab(p){const k=p.y*W+p.x,u=pu[k];if(!u)return;delete pu[k];
-  if(u.t==='bomb')p.max=Math.min(8,p.max+1);else if(u.t==='fire')p.r=Math.min(10,p.r+1);else{p.spd=Math.min(6.4,p.spd+.55);p.lvS++}
-  fx('grab');hud()}
+  if(u.t==='bomb')p.max=Math.min(8,p.max+1);else if(u.t==='fire')p.r=Math.min(10,p.r+1);else if(u.t==='shield')p.sh=5;else{p.spd=Math.min(6.4,p.spd+.55);p.lvS++}
+  fx(u.t==='shield'?'shield':'grab');hud()}
 
 /* ---------- flow ---------- */
 const NAMES=()=>{const n=['Scintilla',mode==='cpu'?'Bullone (CPU)':'Bullone','Molla','Rondella'];
@@ -458,7 +468,7 @@ function hud(){
   const inNet=mode==='net'&&players;document.body.classList.toggle('hud4',mode==='4p'||!!(inNet&&players.length>2));
   for(let i=0;i<4;i++){$('pip'+i).innerHTML=Array.from({length:target},(_,j)=>`<i class="${j<score[i]?'on':''}"></i>`).join('');
     const p=players&&players.find(q=>q.id===i),el=document.querySelector('.pl.p'+(i+1));el.style.visibility=inNet&&!p?'hidden':'';
-    el.querySelector('.nm').textContent=nm[i];$('st'+i).textContent=p?`Bombe ${p.max} · Fiamma ${p.r} · Vel ${p.lvS+1}`:''}
+    el.querySelector('.nm').textContent=nm[i];$('st'+i).textContent=p?`Bombe ${p.max} · Fiamma ${p.r} · Vel ${p.lvS+1}${p.sh>0?' · Scudo '+Math.ceil(p.sh):''}`:''}
 }
 
 /* ---------- draw: cartoon morbido ---------- */
@@ -519,12 +529,19 @@ function drawParts(){
 function icon(type,x,y,s){cx.save();cx.translate(x,y);cx.scale(s/40,s/40);cx.fillStyle='#fff';cx.strokeStyle='#fff';cx.lineWidth=4;cx.lineCap='round';cx.lineJoin='round';
   if(type==='bomb'){cx.beginPath();cx.arc(-2,4,10,0,7);cx.fill();cx.beginPath();cx.moveTo(5,-4);cx.quadraticCurveTo(9,-13,14,-12);cx.stroke()}
   else if(type==='fire'){cx.beginPath();cx.moveTo(0,-15);cx.quadraticCurveTo(14,0,8,12);cx.quadraticCurveTo(0,17,-8,12);cx.quadraticCurveTo(-14,0,0,-15);cx.fill()}
+  else if(type==='shield'){cx.beginPath();cx.moveTo(0,-15);cx.lineTo(12,-10);cx.lineTo(12,0);cx.quadraticCurveTo(11,11,0,16);cx.quadraticCurveTo(-11,11,-12,0);cx.lineTo(-12,-10);cx.closePath();cx.fill();cx.fillStyle='#f2a900';cx.fillRect(-2.500,-8,5,16);cx.fillRect(-7,-2.500,14,5)}
   else{cx.beginPath();for(const o of[-8,5]){cx.moveTo(o-4,-10);cx.lineTo(o+6,0);cx.lineTo(o-4,10)}cx.lineWidth=5;cx.stroke()}
   cx.restore()}
 function draw(){
   cx.save();cx.setTransform(1,0,0,1,0,0);
   if(shake>0)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   cx.drawImage(floor(),0,0);
+  {const ty=tunY();for(const x of[0,W-1]){const px=x*T,py=ty*T,d=x?1:-1;
+    cx.fillStyle='#241a4d';cx.fillRect(px,py-T*.06,T,T*1.06);
+    const tg=cx.createLinearGradient(px,0,px+T,0);tg.addColorStop(x?0:1,'#6b4fd800');tg.addColorStop(x?1:0,'#9b7bffcc');cx.fillStyle=tg;cx.fillRect(px,py-T*.06,T,T*1.06);
+    cx.strokeStyle='#e6dcff';cx.lineWidth=T*.07;cx.lineCap='round';cx.lineJoin='round';
+    for(let j=0;j<2;j++){const ph=(anim*1.5+j*.5)%1,ax=px+T*.5+d*(ph-.5)*T*.6;cx.globalAlpha=Math.sin(ph*Math.PI);cx.beginPath();cx.moveTo(ax-d*T*.1,py+T*.3);cx.lineTo(ax+d*T*.08,py+T*.5);cx.lineTo(ax-d*T*.1,py+T*.7);cx.stroke()}
+    cx.globalAlpha=1}}
   /* fire glow on the ground */
   cx.save();cx.globalCompositeOperation='lighter';
   for(const[k,v]of flames){const x=k%W,y=(k/W)|0,a=Math.min(1,v/.3),c0=(x+.5)*T,c1=(y+.5)*T;
@@ -585,6 +602,14 @@ function drawP(p){
     cx.fillStyle='#1a1730';cx.beginPath();cx.arc(-T*.12+ex+px,ey+py,T*.055,0,7);cx.arc(T*.12+ex+px,ey+py,T*.055,0,7);cx.fill();
     cx.fillStyle='#ffffffcc';cx.beginPath();cx.arc(-T*.1+ex+px,ey+py-T*.03,T*.02,0,7);cx.arc(T*.14+ex+px,ey+py-T*.03,T*.02,0,7);cx.fill();
   }else{cx.strokeStyle='#1a1730';cx.lineWidth=T*.05;cx.lineCap='round';for(const o of[-.12,.12]){cx.beginPath();cx.moveTo((o-.06)*T,-T*.08);cx.lineTo((o+.06)*T,T*.04);cx.moveTo((o+.06)*T,-T*.08);cx.lineTo((o-.06)*T,T*.04);cx.stroke()}}
+  if(p.alive&&p.sh>0&&(p.sh>1.3||Math.sin(anim*26)>0)){   /* scudo: vestito da pompiere */
+    cx.fillStyle='#ffd23f';cx.fillRect(-T*.36,T*.2,T*.72,T*.07);                       /* banda gialla della giacca */
+    cx.fillStyle='#d92323';cx.beginPath();cx.arc(0,-T*.14,T*.34,Math.PI,0);cx.closePath();cx.fill();   /* elmetto */
+    cx.fillStyle='#ffffff55';cx.beginPath();cx.ellipse(-T*.14,-T*.33,T*.09,T*.045,-.5,0,7);cx.fill();
+    cx.fillStyle='#a81616';rr(-T*.035,-T*.52,T*.07,T*.12,T*.03);cx.fill();              /* cresta */
+    cx.fillStyle='#ffd23f';rr(-T*.44,-T*.19,T*.88,T*.09,T*.045);cx.fill();              /* tesa */
+    cx.beginPath();cx.moveTo(0,-T*.42);cx.lineTo(T*.09,-T*.37);cx.lineTo(T*.07,-T*.26);cx.lineTo(0,-T*.22);cx.lineTo(-T*.07,-T*.26);cx.lineTo(-T*.09,-T*.37);cx.closePath();cx.fill();   /* stemma */
+    cx.strokeStyle=`rgba(120,220,255,${.5+.3*Math.sin(anim*8)})`;cx.lineWidth=T*.05;cx.beginPath();cx.arc(0,0,T*.47,0,7);cx.stroke()}
   if(dy!==-1){cx.fillStyle='#ff9fb0aa';cx.beginPath();cx.ellipse(-T*.24,T*.14,T*.06,T*.035,0,0,7);cx.ellipse(T*.24,T*.14,T*.06,T*.035,0,0,7);cx.fill()}
   cx.restore();
 }
@@ -598,7 +623,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(net&&net.role==='host'&&net.started){net.sendT-=dt;if(net.sendT<=0){net.sendT=1/62;cast(snap())}}
   if(g)draw();
   hudT-=dt;if(hudT<=0&&players){hudT=.2;$('clock').textContent=fmt(clock);
-    for(const p of players){const i=p.id;$('st'+i).textContent=`Bombe ${p.max} · Fiamma ${p.r} · Vel ${p.lvS+1}`}}
+    for(const p of players){const i=p.id;$('st'+i).textContent=`Bombe ${p.max} · Fiamma ${p.r} · Vel ${p.lvS+1}${p.sh>0?' · Scudo '+Math.ceil(p.sh):''}`}}
   requestAnimationFrame(loop)}
 
 /* ---------- zoom bloccato mentre si gioca: niente pizzico né doppio tocco che spostano lo schermo ---------- */
@@ -715,7 +740,7 @@ function hostConn(c){
     const p=players.find(q=>q.id===s);if(!p||!p.alive||m.rd!==net.rd)return;
     const q=num(m.q);if(q>(net.pq[s]||0)){net.pq[s]=q;   /* i messaggi possono arrivare fuori ordine: vale solo il più recente */
       const x=num(m.x)|0,y=num(m.y)|0,tx=num(m.tx)|0,ty=num(m.ty)|0,mv=!!m.mv;
-      const ok=(a,b)=>a>0&&b>0&&a<W-1&&b<H-1&&g[b*W+a]===0;
+      const ok=(a,b)=>a>=0&&b>0&&a<W&&b<H-1&&g[b*W+a]===0;
       if(ok(x,y)&&(!mv||ok(tx,ty)&&Math.abs(tx-x)+Math.abs(ty-y)===1))
         netSet(p,{x,y,tx:mv?tx:x,ty:mv?ty:y,t:mv?Math.min(1,Math.max(0,num(m.f))):0,mv,dir:num(m.dir)&3,step:num(m.st)})}
     if(m.b)bombReq[s]=true});
@@ -743,7 +768,7 @@ function hostStart(){const humans=lobbyIds();net.ids=net.fill?[0,1,2,3]:humans;i
   score=[0,0,0,0];newRound();cast({t:'start'});cast(snap())}
 function snap(){const ov=$('ov2').hidden?null:[$('ovt').textContent,$('ovp').textContent].map(x=>x.replace(/ \(tu\)/g,''));
   const gs=g.join(''),gch=gs!==net.gs;net.gs=gs;
-  return{t:'s',q:++net.sq,rd:net.rd,W,H,g:gch?gs:undefined,pl:players.map(p=>[p.id,p.x,p.y,p.tx,p.ty,+p.t.toFixed(3),p.mv?1:0,p.dir,p.alive?1:0,+p.die.toFixed(2),+p.step.toFixed(2),p.max,p.r,p.lvS,p.spd]),
+  return{t:'s',q:++net.sq,rd:net.rd,W,H,g:gch?gs:undefined,pl:players.map(p=>[p.id,p.x,p.y,p.tx,p.ty,+p.t.toFixed(3),p.mv?1:0,p.dir,p.alive?1:0,+p.die.toFixed(2),+p.step.toFixed(2),p.max,p.r,p.lvS,p.spd,+p.sh.toFixed(2)]),
     b:bombs.map(b=>[b.k,+b.t.toFixed(2),b.o]),f:[...flames].map(([k,v])=>[k,+v.toFixed(2)]),pu:Object.entries(pu).map(([k,u])=>[+k,u.t]),
     c:+clock.toFixed(1),st:state,rt:+readyT.toFixed(2),tg:target,sc:score,cpu:[...net.cpu],ev:net.ev.splice(0),ov}}
 /* client */
@@ -776,8 +801,8 @@ function applySnap(s){const w=num(s.W)|0,h=num(s.H)|0,q=num(s.q);if(w<5||h<5||w>
   if(q<=net.sq)return;net.sq=q;             /* arrivato in ritardo: effetti sì, posizioni no */
   const st=['ready','play','end','over','pause'].includes(s.st)?s.st:'play',rd=num(s.rd);
   const keep=rd===net.rd&&(st==='play'||st==='end'),old=players||[];net.rd=rd;
-  players=(s.pl||[]).filter(a=>Array.isArray(a)&&[0,1,2,3].includes(a[0])).map(a=>{const[id,x,y,tx,ty,t,mv,dir,al,die,step,max,r,lvS,spd]=a.map(num);
-    const o=old.find(p=>p.id===id),stats={alive:!!al,die,max,r,lvS,spd},pos={x,y,tx,ty,t,mv:!!mv,dir:dir&3,step};
+  players=(s.pl||[]).filter(a=>Array.isArray(a)&&[0,1,2,3].includes(a[0])).map(a=>{const[id,x,y,tx,ty,t,mv,dir,al,die,step,max,r,lvS,spd,sh]=a.map(num);
+    const o=old.find(p=>p.id===id),stats={alive:!!al,die,max,r,lvS,spd,sh},pos={x,y,tx,ty,t,mv:!!mv,dir:dir&3,step};
     if(!o)return{id,...pos,...stats,ai:{}};
     if(id===net.slot&&keep&&o.alive&&al){Object.assign(o,stats);return o}   /* il mio robot lo muovo io: nessun ritardo */
     if(o.alive&&!al)o.ox=o.oy=0;
@@ -796,6 +821,7 @@ function clientTick(dt){tickFx(dt);
   for(const b of bombs)b.t-=dt;
   const live=state==='play'||state==='end';let me=null;
   for(const p of players){if(p.id===net.slot)me=p;
+    if(p.sh>0)p.sh=Math.max(0,p.sh-dt);
     if(!p.alive)p.die+=dt;
     else if(p.id===net.slot){if(live){const left=advance(p,dt);if(state==='play')steerHuman(p,left)}}
     else if(p.mv&&live){p.t=Math.min(1,p.t+p.spd*dt);p.step+=p.spd*dt}}
