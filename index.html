@@ -270,7 +270,8 @@ function newRound(){
   for(let n=0;n<6&&cr.length;n++){const k=cr.splice((Math.random()*cr.length)|0,1)[0];g[k]=4;if(!hid[k]&&Math.random()<.5){const q=Math.random();hid[k]=q<.38?'bomb':q<.74?'fire':'speed'}}
   const ids=mode==='net'?net.ids:NP()===4?[0,1,2,3]:[0,1],SP=[[1,1,2],[W-2,H-2,0],[W-2,1,1],[1,H-2,0]];
   players=ids.map(i=>mk(i,...SP[i]));
-  for(const p of players)p.cpu=mode==='cpu'?p.id===1:mode==='net'&&net.cpu.has(p.id);
+  for(const p of players){p.cpu=mode==='cpu'?p.id===1:mode==='net'&&net.cpu.has(p.id);p.remote=mode==='net'&&p.id!==0&&!p.cpu}
+  if(mode==='net'&&net)net.rd=(net.rd||0)+1;
   state='ready';readyT=1.6;hud();
 }
 function mk(id,x,y,dir){return{id,x,y,tx:x,ty:y,t:0,mv:false,dir,max:1,r:2,spd:3.6,lvS:0,alive:true,die:0,step:0,cpu:false,ai:{wait:0,cool:0}}}
@@ -389,7 +390,17 @@ function tickFx(dt){
     p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.rot+=p.vr*dt*(p.z>0?1:.15);
     if(p.z<0){p.z=0;if(p.vz<-60&&!paper){p.vz*=-.42;p.vx*=.55;p.vy*=.55;p.vr*=.5}else{p.vz=0;p.vx*=.8;p.vy*=.8}}}
   parts=parts.filter(p=>p.l>0);
+  if(players){const k=Math.exp(-dt*16);for(const p of players)if(p.ox||p.oy){p.ox*=k;p.oy*=k;if(Math.abs(p.ox)+Math.abs(p.oy)<.004)p.ox=p.oy=0}}
   shake=Math.max(0,shake-dt*30)}
+function advance(p,dt){let left=dt;
+  if(p.mv){p.t+=p.spd*dt;p.step+=dt*p.spd;
+    if(p.t>=1){left=(p.t-1)/p.spd;p.x=p.tx;p.y=p.ty;p.t=0;p.mv=false;if(!net||net.role!=='client')grab(p)}else left=0}
+  return left}
+function steerHuman(p,left){const c=humanDirs(p);
+  if(p.mv){if(c.length===1&&c[0]===(p.dir^1)&&!bombAt(p.y*W+p.x)){   /* turn back mid-tile */
+      [p.x,p.tx]=[p.tx,p.x];[p.y,p.ty]=[p.ty,p.y];p.t=1-p.t;p.dir^=1}}
+  else if(c.length){const d=steer(p,c).find(d=>canGo(p,d));
+    if(d!==undefined){p.dir=d;p.tx=p.x+D4[d][0];p.ty=p.y+D4[d][1];p.mv=true;p.t=left*p.spd}else p.dir=c[0]}}
 function update(dt){
   tickFx(dt);
   for(const k in pu)pu[k].safe-=dt;
@@ -400,16 +411,13 @@ function update(dt){
   for(const b of [...bombs]){b.t-=dt;if(b.t<=0&&bombs.includes(b))explode(b)}
   for(const p of players){
     if(!p.alive){p.die+=dt;continue}
-    let left=dt;
-    if(p.mv){p.t+=p.spd*dt;p.step+=dt*p.spd;
-      if(p.t>=1){left=(p.t-1)/p.spd;p.x=p.tx;p.y=p.ty;p.t=0;p.mv=false;grab(p)}else left=0}
+    if(p.remote){   /* in rete: la posizione arriva dal dispositivo del giocatore, qui si prosegue solo il passo in corso */
+      if(p.mv){p.t=Math.min(1,p.t+p.spd*dt);p.step+=dt*p.spd}
+      if((!p.mv||p.t<.5)&&pu[p.y*W+p.x])grab(p)}
+    else{const left=advance(p,dt);
     if(state==='play'&&p.cpu&&!p.mv){const d=wantDir(p,dt);
       if(d>=0){p.dir=d;if(canGo(p,d)){p.tx=p.x+D4[d][0];p.ty=p.y+D4[d][1];p.mv=true;p.t=left*p.spd}}}
-    else if(state==='play'&&!p.cpu){const c=humanDirs(p);
-      if(p.mv){if(c.length===1&&c[0]===(p.dir^1)&&!bombAt(p.y*W+p.x)){   /* turn back mid-tile */
-          [p.x,p.tx]=[p.tx,p.x];[p.y,p.ty]=[p.ty,p.y];p.t=1-p.t;p.dir^=1}}
-      else if(c.length){const d=steer(p,c).find(d=>canGo(p,d));
-        if(d!==undefined){p.dir=d;p.tx=p.x+D4[d][0];p.ty=p.y+D4[d][1];p.mv=true;p.t=left*p.spd}else p.dir=c[0]}}
+    else if(state==='play'&&!p.cpu)steerHuman(p,left)}
     if(bombReq[p.id]&&state==='play')place(p);
     bombReq[p.id]=false;
     if(flames.has(tileOf(p))){p.alive=false;p.die=0;fx('die')}
@@ -515,7 +523,7 @@ function draw(){
   for(const[k,v]of flames){const x=k%W,y=(k/W)|0,a=Math.min(1,v/.3),c0=(x+.5)*T,c1=(y+.5)*T;
     const g=cx.createRadialGradient(c0,c1,0,c0,c1,T*.75);g.addColorStop(0,`rgba(255,170,60,${.55*a})`);g.addColorStop(1,'rgba(255,90,0,0)');cx.fillStyle=g;cx.fillRect(c0-T,c1-T,2*T,2*T)}
   cx.restore();
-  if(players)for(const p of players){if(!p.alive&&p.die>1.1)continue;const fx=p.x+(p.tx-p.x)*(p.mv?p.t:0),fy=p.y+(p.ty-p.y)*(p.mv?p.t:0),
+  if(players)for(const p of players){if(!p.alive&&p.die>1.1)continue;const fx=p.x+(p.tx-p.x)*(p.mv?p.t:0)+(p.ox||0),fy=p.y+(p.ty-p.y)*(p.mv?p.t:0)+(p.oy||0),
     b=p.mv?Math.abs(Math.sin(p.step*Math.PI))*.08:Math.abs(Math.sin(anim*3+p.id))*.03,s=p.alive?1:Math.max(0,1-p.die);
     shadow((fx+.64)*T,(fy+.9)*T,T*(.4-b*1.2)*s,T*.15*s,.5-b*1.5)}
   for(const k in pu){const x=k%W,y=(k/W)|0,u=pu[k],c0=(x+.5)*T,c1=(y+.5)*T+Math.sin(anim*3+x)*T*.05,col=PU[u.t];
@@ -551,7 +559,7 @@ function seatRot(p){if(!isFull()||mode==='cpu'||mode==='net')return 0;const land
 function drawP(p){
   if(!p.alive&&p.die>1.1)return;
   if(!p.alive&&Math.sin(p.die*40)>0)return;
-  const fx=p.x+(p.tx-p.x)*(p.mv?p.t:0),fy=p.y+(p.ty-p.y)*(p.mv?p.t:0);
+  const fx=p.x+(p.tx-p.x)*(p.mv?p.t:0)+(p.ox||0),fy=p.y+(p.ty-p.y)*(p.mv?p.t:0)+(p.oy||0);
   const c0=(fx+.5)*T,b=p.mv?Math.abs(Math.sin(p.step*Math.PI))*T*.08:Math.abs(Math.sin(anim*3+p.id))*T*.03;
   /* 2 players facing each other on a tablet: each robot stands upright for the player on its side */
   const rot=seatRot(p),cr=Math.round(Math.cos(rot)),sr=Math.round(Math.sin(rot));
@@ -580,7 +588,7 @@ let last=performance.now(),hudT=0;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(net&&net.role==='client'){if(net.started&&players)clientTick(dt)}
   else if(state!=='menu'&&state!=='pause')update(dt);
-  if(net&&net.role==='host'&&net.started){net.sendT-=dt;if(net.sendT<=0){net.sendT=1/30;cast(snap())}}
+  if(net&&net.role==='host'&&net.started){net.sendT-=dt;if(net.sendT<=0){net.sendT=1/62;cast(snap())}}
   if(g)draw();
   hudT-=dt;if(hudT<=0&&players){hudT=.2;$('clock').textContent=fmt(clock);
     for(const p of players){const i=p.id;$('st'+i).textContent=`Bombe ${p.max} · Fiamma ${p.r} · Vel ${p.lvS+1}`}}
@@ -684,7 +692,7 @@ async function hostCreate(){nst('Preparo la partita...');
   try{await loadPeer()}catch(e){nst('Non riesco a scaricare il collegamento di rete: controlla la connessione a Internet.');return}
   const code=WORDS[(Math.random()*WORDS.length)|0]+(10+((Math.random()*90)|0));
   const peer=new Peer(pid(code),peerOpts());
-  net={role:'host',slot:0,peer,code,conns:new Map(),fill:false,ids:[0],cpu:new Set(),started:false,ev:[],sendT:0};
+  net={role:'host',slot:0,rd:0,sq:0,gs:'',pq:{},peer,code,conns:new Map(),fill:false,ids:[0],cpu:new Set(),started:false,ev:[],sendT:0};
   peer.on('open',()=>{if(net&&net.peer===peer)hostLobby()});
   peer.on('connection',c=>hostConn(c));
   peer.on('error',e=>{if(!net||net.peer!==peer)return;if(e.type==='unavailable-id'){net=null;try{peer.destroy()}catch(_){}hostCreate();return}
@@ -696,8 +704,14 @@ function hostConn(c){
     if(net.started||s===undefined){try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),300);return}
     net.conns.set(c,s);c.send({t:'hi',slot:s});cast({t:'lobby',ids:lobbyIds()});hostLobby()});
   c.on('data',m=>{if(!net||!m||typeof m!=='object')return;const s=net.conns.get(c);if(s===undefined)return;
-    if(m.t==='in'&&Array.isArray(m.d))touchDir[s]=m.d.filter(d=>d===0||d===1||d===2||d===3).slice(0,2);
-    else if(m.t==='b')bombReq[s]=true});
+    if(m.t!=='p'||!net.started||!players)return;
+    const p=players.find(q=>q.id===s);if(!p||!p.alive||m.rd!==net.rd)return;
+    const q=num(m.q);if(q>(net.pq[s]||0)){net.pq[s]=q;   /* i messaggi possono arrivare fuori ordine: vale solo il più recente */
+      const x=num(m.x)|0,y=num(m.y)|0,tx=num(m.tx)|0,ty=num(m.ty)|0,mv=!!m.mv;
+      const ok=(a,b)=>a>0&&b>0&&a<W-1&&b<H-1&&g[b*W+a]===0;
+      if(ok(x,y)&&(!mv||ok(tx,ty)&&Math.abs(tx-x)+Math.abs(ty-y)===1))
+        netSet(p,{x,y,tx:mv?tx:x,ty:mv?ty:y,t:mv?Math.min(1,Math.max(0,num(m.f))):0,mv,dir:num(m.dir)&3,step:num(m.st)})}
+    if(m.b)bombReq[s]=true});
   const drop=()=>{if(!net||!net.conns.has(c))return;const s=net.conns.get(c);net.conns.delete(c);touchDir[s]=[];
     if(net.started){const p=players&&players.find(q=>q.id===s);if(p&&p.alive){p.alive=false;p.die=0}net.ids=net.ids.filter(i=>i!==s)}
     else{cast({t:'lobby',ids:lobbyIds()});hostLobby()}};
@@ -713,19 +727,24 @@ function hostLobby(){if(!net||net.started)return;const ids=lobbyIds(),total=net.
   $('nstart').onclick=()=>{audio();hostStart()};
   $('ncancel').onclick=()=>{$('ov3').hidden=true;menu()};
 }
+const num=v=>typeof v==='number'&&isFinite(v)?v:0;
+/* nuova posizione arrivata dalla rete: il disegno la raggiunge dolcemente invece di saltare */
+function netSet(p,n){const ax=p.x+(p.tx-p.x)*(p.mv?p.t:0)+(p.ox||0),ay=p.y+(p.ty-p.y)*(p.mv?p.t:0)+(p.oy||0);Object.assign(p,n);
+  let ox=ax-(p.x+(p.tx-p.x)*(p.mv?p.t:0)),oy=ay-(p.y+(p.ty-p.y)*(p.mv?p.t:0));if(Math.abs(ox)+Math.abs(oy)>1.5)ox=oy=0;p.ox=ox;p.oy=oy}
 function hostStart(){const humans=lobbyIds();net.ids=net.fill?[0,1,2,3]:humans;if(net.ids.length<2)return;
   net.cpu=new Set(net.ids.filter(i=>!humans.includes(i)));net.started=true;mode='net';setNetBody(0);$('ov3').hidden=true;
   score=[0,0,0,0];newRound();cast({t:'start'});cast(snap())}
-function snap(){const ov=$('ov2').hidden?null:[$('ovt').textContent,$('ovp').textContent];
-  return{t:'s',W,H,g:g.join(''),pl:players.map(p=>[p.id,p.x,p.y,p.tx,p.ty,+p.t.toFixed(3),p.mv?1:0,p.dir,p.alive?1:0,+p.die.toFixed(2),+p.step.toFixed(2),p.max,p.r,p.lvS,p.spd]),
+function snap(){const ov=$('ov2').hidden?null:[$('ovt').textContent,$('ovp').textContent].map(x=>x.replace(/ \(tu\)/g,''));
+  const gs=g.join(''),gch=gs!==net.gs;net.gs=gs;
+  return{t:'s',q:++net.sq,rd:net.rd,W,H,g:gch?gs:undefined,pl:players.map(p=>[p.id,p.x,p.y,p.tx,p.ty,+p.t.toFixed(3),p.mv?1:0,p.dir,p.alive?1:0,+p.die.toFixed(2),+p.step.toFixed(2),p.max,p.r,p.lvS,p.spd]),
     b:bombs.map(b=>[b.k,+b.t.toFixed(2),b.o]),f:[...flames].map(([k,v])=>[k,+v.toFixed(2)]),pu:Object.entries(pu).map(([k,u])=>[+k,u.t]),
     c:+clock.toFixed(1),st:state,rt:+readyT.toFixed(2),tg:target,sc:score,cpu:[...net.cpu],ev:net.ev.splice(0),ov}}
 /* client */
 async function clientJoin(code){nst('Cerco la partita '+code+'...');
   try{await loadPeer()}catch(e){nst('Non riesco a scaricare il collegamento di rete: controlla la connessione a Internet.');return}
-  const peer=new Peer(peerOpts());net={role:'client',peer,slot:-1,started:false,last:'',inT:0,ov:'',cpu:new Set()};
+  const peer=new Peer(peerOpts());net={role:'client',peer,slot:-1,started:false,last:'',inT:0,ov:'',cpu:new Set(),sq:0,gq:0,oq:0,rd:-1};
   const me=net,tm=setTimeout(()=>{if(net===me&&me.slot<0)nst('Non trovo la partita. Controlla il codice e che siate sullo stesso Wi-Fi.')},12000);
-  peer.on('open',()=>{if(net!==me)return;const c=peer.connect(pid(code),{reliable:true,serialization:'json'});me.conn=c;
+  peer.on('open',()=>{if(net!==me)return;const c=peer.connect(pid(code),{reliable:false,serialization:'json'})   /* senza ordine obbligato: un pacchetto in ritardo non blocca gli altri */;me.conn=c;
     c.on('data',m=>{if(net===me)clientData(m)});c.on('close',()=>{if(net===me)clientLost()})});
   peer.on('error',e=>{if(net!==me)return;nst(e.type==='peer-unavailable'?'Nessuna partita con questo codice. Controlla le lettere e i numeri.':
     e.type==='network'||e.type==='server-error'?'Non riesco a raggiungere il servizio di collegamento: controlla Internet.':'Collegamento non riuscito ('+e.type+').')});
@@ -735,34 +754,49 @@ function clientLobby(ids){const nm=['Scintilla','Bullone','Molla','Rondella'];
   $('nleave').onclick=()=>{$('ov3').hidden=true;menu()}}
 function clientData(m){if(!m||typeof m!=='object')return;
   if(m.t==='hi'&&[1,2,3].includes(m.slot)){net.slot=m.slot;clientLobby([0,m.slot])}
-  else if(m.t==='lobby'&&Array.isArray(m.ids)&&!net.started)clientLobby(m.ids.filter(i=>[0,1,2,3].includes(i)));
+  else if(m.t==='lobby'&&Array.isArray(m.ids)&&!net.started&&net.slot>0)clientLobby(m.ids.filter(i=>[0,1,2,3].includes(i)));
   else if(m.t==='full')nst('Questa partita è piena o è già iniziata.');
   else if(m.t==='start'){net.started=true;mode='net';setNetBody(net.slot);$('ov3').hidden=true;$('ov').hidden=true}
   else if(m.t==='s'&&net.started)applySnap(m);
   else if(m.t==='bye')clientLost();
 }
-const num=v=>typeof v==='number'&&isFinite(v)?v:0;
-function applySnap(s){const w=num(s.W)|0,h=num(s.H)|0;if(w<5||h<5||w>41||h>41||typeof s.g!=='string'||s.g.length!==w*h)return;
-  if(w!==W||h!==H)setGrid(w,h);
-  g=Uint8Array.from(s.g,ch=>Math.min(5,+ch||0));
+function playEv(s){for(const e of s.ev||[])if(Array.isArray(e)&&typeof e[0]==='string'&&Object.hasOwn(FXS,e[0]))try{FXS[e[0]](...e.slice(1).map(v=>typeof v==='string'?v:num(v)))}catch(_){}}
+function applySnap(s){const w=num(s.W)|0,h=num(s.H)|0,q=num(s.q);if(w<5||h<5||w>41||h>41)return;
+  const hasG=typeof s.g==='string'&&s.g.length===w*h;
+  if(hasG&&q>net.gq){net.gq=q;if(w!==W||h!==H)setGrid(w,h);g=Uint8Array.from(s.g,ch=>Math.min(5,+ch||0))}
+  if(!net.gq||w!==W||h!==H)return;          /* il campo non è ancora arrivato */
+  playEv(s);
+  if(q<=net.sq)return;net.sq=q;             /* arrivato in ritardo: effetti sì, posizioni no */
+  const st=['ready','play','end','over','pause'].includes(s.st)?s.st:'play',rd=num(s.rd);
+  const keep=rd===net.rd&&(st==='play'||st==='end'),old=players||[];net.rd=rd;
   players=(s.pl||[]).filter(a=>Array.isArray(a)&&[0,1,2,3].includes(a[0])).map(a=>{const[id,x,y,tx,ty,t,mv,dir,al,die,step,max,r,lvS,spd]=a.map(num);
-    return{id,x,y,tx,ty,t,mv:!!mv,dir:dir&3,alive:!!al,die,step,max,r,lvS,spd,ai:{}}});
+    const o=old.find(p=>p.id===id),stats={alive:!!al,die,max,r,lvS,spd},pos={x,y,tx,ty,t,mv:!!mv,dir:dir&3,step};
+    if(!o)return{id,...pos,...stats,ai:{}};
+    if(id===net.slot&&keep&&o.alive&&al){Object.assign(o,stats);return o}   /* il mio robot lo muovo io: nessun ritardo */
+    if(o.alive&&!al)o.ox=o.oy=0;
+    Object.assign(o,stats);netSet(o,pos);return o});
   bombs=(s.b||[]).map(a=>{const k=num(a[0])|0;return{k,x:k%W,y:(k/W)|0,t:num(a[1]),o:num(a[2])}});
   flames=new Map((s.f||[]).map(a=>[num(a[0])|0,num(a[1])]));
-  pu={};for(const a of s.pu||[])if(PU[a[1]])pu[num(a[0])|0]={t:a[1],safe:0};
-  clock=num(s.c);state=['ready','play','end','over','pause'].includes(s.st)?s.st:'play';readyT=num(s.rt);
+  pu={};for(const a of s.pu||[])if(Object.hasOwn(PU,a[1]))pu[num(a[0])|0]={t:a[1],safe:0};
+  clock=num(s.c);state=st;readyT=num(s.rt);
   net.cpu=new Set((s.cpu||[]).filter(i=>[0,1,2,3].includes(i)));
   const sc=(s.sc||[]).slice(0,4).map(num),tg=num(s.tg)||3;if(sc.join()!==score.join()||tg!==target||net.hudN!==players.length){score=sc;target=tg;net.hudN=players.length;hud()}
-  for(const e of s.ev||[])if(Array.isArray(e)&&FXS[e[0]]&&typeof FXS[e[0]]==='function')try{FXS[e[0]](...e.slice(1).map(v=>typeof v==='string'?v:num(v)))}catch(_){}
   const ov=Array.isArray(s.ov)?String(s.ov[0])+'|'+String(s.ov[1]):'';
   if(ov!==net.ov){net.ov=ov;if(ov){showOv(String(s.ov[0]),String(s.ov[1]),[['Esci',menu]])}else $('ov2').hidden=true}
 }
 function clientTick(dt){tickFx(dt);
-  for(const p of players){if(p.alive){if(p.mv){p.t=Math.min(1,p.t+p.spd*dt);p.step+=p.spd*dt}}else p.die+=dt}
-  const c=net.conn;if(!c||!c.open)return;
-  const d=humanDirs({id:net.slot}),key=d.join(',');net.inT-=dt;
-  if(key!==net.last||net.inT<=0){net.last=key;net.inT=.25;try{c.send({t:'in',d})}catch(e){}}
-  if(bombReq[net.slot]){bombReq[net.slot]=false;try{c.send({t:'b'})}catch(e){}}}
+  for(const[k,v]of flames){if(v-dt<=0)flames.delete(k);else flames.set(k,v-dt)}
+  for(const b of bombs)b.t-=dt;
+  const live=state==='play'||state==='end';let me=null;
+  for(const p of players){if(p.id===net.slot)me=p;
+    if(!p.alive)p.die+=dt;
+    else if(p.id===net.slot){if(live){const left=advance(p,dt);if(state==='play')steerHuman(p,left)}}
+    else if(p.mv&&live){p.t=Math.min(1,p.t+p.spd*dt);p.step+=p.spd*dt}}
+  const c=net.conn;if(!c||!c.open||!me)return;
+  const b=bombReq[net.slot]&&state==='play'?1:0;bombReq[net.slot]=false;
+  const key=[me.x,me.y,me.tx,me.ty,me.mv,me.dir,me.mv?me.t:0].join();net.inT-=dt;
+  if(me.alive&&live&&(b||key!==net.last||net.inT<=0)){net.last=key;net.inT=.2;
+    try{c.send({t:'p',q:++net.oq,rd:net.rd,x:me.x,y:me.y,tx:me.tx,ty:me.ty,f:+me.t.toFixed(3),mv:me.mv?1:0,dir:me.dir,st:+me.step.toFixed(2),b})}catch(e){}}}
 function clientLost(){if(!net)return;netClose();state='menu';
   showOv('Partita finita','Scintilla ha chiuso la partita oppure il collegamento si è interrotto.',[['Menu',menu]])}
 $('netbtn').onclick=()=>{audio();netHome()};
