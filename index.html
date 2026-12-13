@@ -110,15 +110,22 @@ kbd{font:600 14px var(--pix);background:var(--ink);color:#163a6b;border-radius:5
 #ov3 .box{max-width:460px}
 .ov{overflow:auto;place-items:safe center}
 @media (max-height:760px),(max-width:600px){
-  #ov,#ov3{position:fixed;inset:0;z-index:50;background:#0f2a52f2;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  #ov,#ov3{position:fixed;inset:0;z-index:50;background:#0f2a52;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.opts{display:grid;gap:14px;justify-items:center}
+@media (max-height:760px),(max-width:600px){
+  .ov .box{gap:10px}.ov .box .intro{display:none}.opts{gap:10px}
 }
 @media (max-height:500px){
-  .ov .box{gap:8px}.ov .box h2{font-size:22px}.ov .box>p{font-size:14px}
-  #ov .box{grid-template-columns:1fr 1fr;max-width:640px;column-gap:20px;align-items:center}
-  #ov .box>h2,#ov .box>p{grid-column:1/-1}
-  #ov .box>.lbl{margin:0}
-  #ov .box>#start,#ov .box>#netbtn{grid-row:auto}
+  .ov .box h2{font-size:22px}
+  #ov .box{grid-template:"h o" auto "a o" 1fr/auto auto;max-width:700px;column-gap:28px;align-items:center}
+  #ov .box>h2{grid-area:h}#ov .acts{grid-area:a;flex-direction:column}#ov .opts{grid-area:o}
 }
+/* sui telefoni e tablet i tasti della tastiera non servono: regole più corte */
+@media (pointer:coarse){aside .two{display:none}}
+@media (max-width:600px){aside .card{padding:12px 14px}aside .card li{margin:4px 0}aside{gap:10px}}
+
 .code{font:700 clamp(34px,7vw,56px)/1 Fredoka,sans-serif;color:#fff;letter-spacing:3px}
 .who{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .who span{padding:6px 12px;border-radius:999px;font:600 15px Fredoka,sans-serif;color:#0f2a52}
@@ -151,7 +158,10 @@ body.client .pz{display:none!important}
       <div class="ov" id="ov">
         <div class="box">
           <h2>Pronto?</h2>
-          <p>Due robottini, un labirinto pieno di casse. Vince chi resta in piedi.</p>
+          <p class="intro">Due robottini, un labirinto pieno di casse. Vince chi resta in piedi.</p>
+          <div class="acts"><button class="go" id="start">Gioca</button>
+          <button id="netbtn">Gioca in rete (stesso Wi-Fi)</button></div>
+          <div class="opts">
           <span class="lbl">Avversario</span>
           <div class="seg" id="modes">
             <button id="m-cpu" aria-pressed="true">Contro il computer</button>
@@ -164,8 +174,7 @@ body.client .pz{display:none!important}
             <button id="t-3" aria-pressed="true">3</button>
             <button id="t-5" aria-pressed="false">5</button>
           </div>
-          <button class="go" id="start">Gioca</button>
-          <button id="netbtn">Gioca in rete (stesso Wi-Fi)</button>
+          </div>
         </div>
       </div>
       <div class="ov" id="ov3" hidden><div class="box" id="netbox"></div></div>
