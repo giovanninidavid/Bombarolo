@@ -38,7 +38,7 @@ A metà campo c'è un'uscita viola su ogni lato. Esci da una parte e rientri dal
 
 ## Giocare in rete (stesso Wi-Fi)
 
-Ognuno gioca sul proprio telefono o tablet, fino a 5 giocatori. Il quinto è Dado, arancione, e parte dal centro del campo.
+Ognuno gioca sul proprio telefono o tablet, fino a 6 giocatori. Il quinto è Dado (arancione) e il sesto è Vite (verde acqua).
 
 Nel menu si sceglie anche lo scenario: Classico oppure Futurista.
 
