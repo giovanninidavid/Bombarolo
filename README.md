@@ -40,7 +40,7 @@ A metà campo c'è un'uscita viola su ogni lato. Esci da una parte e rientri dal
 
 Ognuno gioca sul proprio telefono o tablet, fino a 6 giocatori. Il quinto è Dado (arancione) e il sesto è Vite (verde acqua).
 
-Nel menu si sceglie anche lo scenario: Classico, Futurista oppure 3D a blocchi.
+Nel menu si sceglie anche lo scenario: Classico, Futurista oppure Isometrico (campo visto di tre quarti, comandi inclinati).
 
 1. Aprite tutti il gioco dall'indirizzo GitHub Pages, collegati allo stesso Wi-Fi.
 2. Su un dispositivo premete **Gioca in rete → Crea partita**: compare un codice, per esempio `TIGRE42`. Chi crea la partita è Scintilla.
