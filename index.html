@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Botti nel Labirinto</title>
-<meta name="claude:search" content="Gioco in grafica cartoon morbida, ispirato agli arcade anni '80, in cui due robottini piazzano bombe in un labirinto a griglia, fanno saltare casse di legno, blocchi di carta e pietre da colpire due volte, raccolgono potenziamenti e cercano di colpire l'avversario. Si gioca in due sulla stessa tastiera, in due su tablet con croci direzionali touch (anche in diagonale) ai lati dello schermo, o contro il computer, a round, con prato verde, blocchi lucidi arrotondati e fiammelle animate. Genere: maze bomber, party game, arcade retrò.">
+<meta name="claude:search" content="Gioco in grafica cartoon morbida, ispirato agli arcade anni '80, in cui due robottini piazzano bombe in un labirinto a griglia, fanno saltare casse di legno, blocchi di carta e pietre da colpire due volte, raccolgono potenziamenti e cercano di colpire l'avversario. Si gioca in due o in quattro sulla stessa tastiera o sullo stesso tablet, in due su tablet con croci direzionali touch (anche in diagonale) ai lati dello schermo, o contro il computer, a round, con prato verde, blocchi lucidi arrotondati e fiammelle animate. Genere: maze bomber, party game, arcade retrò.">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#163a6b;--cab:#2f6fd6;--cab2:#1f4fa3;--acc:#ffd23f;--ink:#f4f8ff;--mut:#b8cbe8;--p1:#ff5d73;--p2:#4fb8ff;--pix:Fredoka,Rubik,sans-serif}
+:root{color-scheme:dark;--bg:#163a6b;--cab:#2f6fd6;--cab2:#1f4fa3;--acc:#ffd23f;--ink:#f4f8ff;--mut:#b8cbe8;--p1:#ff5d73;--p2:#4fb8ff;--p3:#3ed17a;--p4:#b07cff;--pix:Fredoka,Rubik,sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;font-weight:400}
@@ -28,7 +28,11 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:24px
 .cab{background:var(--cab);border-radius:26px;padding:14px;box-shadow:inset 0 -10px 0 var(--cab2),0 18px 40px #0008;width:100%;max-width:calc((100vh - 120px)*15/13 + 28px);min-width:280px;justify-self:center}
 .hud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;background:#0f2a52;border-radius:12px 12px 0 0;padding:10px 12px}
 .pl{display:grid;gap:4px}
-.pl.p2{text-align:end;justify-items:end}
+.pl.p2,.pl.p4{text-align:end;justify-items:end}
+.pl.p3,.pl.p4,.pad.x{display:none}
+.p3 .nm,.p3 .pips{color:var(--p3)}.p4 .nm,.p4 .pips{color:var(--p4)}
+body.four .pl.p3,body.four .pl.p4{display:grid}body.four .st{display:none}
+body.four .hud{grid-template-columns:repeat(2,minmax(0,1fr)) auto repeat(2,minmax(0,1fr))}
 .nm{font:700 clamp(15px,2vw,20px)/1.2 var(--pix)}
 .p1 .nm{color:var(--p1)}.p2 .nm{color:var(--p2)}
 .pips{display:flex;gap:5px}
@@ -58,7 +62,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .dp i.on{background:var(--pc);color:#0f2a52;opacity:1}
 .bb{width:min(150px,26vmin);aspect-ratio:1;height:auto;border-radius:20px;border:0;padding:0;background:var(--pc);color:#fff;font:700 clamp(15px,3vmin,22px) var(--pix);touch-action:none;box-shadow:inset 0 -8px 0 #0005,0 0 0 4px #0f2a52}
 .bb.on{transform:scale(.92);filter:brightness(1.25)}
-#padL{--pc:var(--p1)}#padR{--pc:var(--p2)}
+#padL{--pc:var(--p1)}#padR{--pc:var(--p2)}#pad3{--pc:var(--p3)}#pad4{--pc:var(--p4)}
 body.cpu #padR{--pc:var(--p1)}
 .mid{display:flex;gap:10px;align-items:center;justify-content:center}
 .pz{display:none;font:700 16px var(--pix);padding:6px 14px}
@@ -77,6 +81,22 @@ body.full .pad{display:flex;padding:4px}
 body.full .pz{display:block}
 #padL{grid-area:l}#padR{grid-area:r}
 body.full.cpu #padL .bb,body.full.cpu #padR .dp{display:none}
+/* 2 players, portrait: one player at each end, the top controls turned towards the top player */
+@media(orientation:portrait){
+  body.full.two .cab{grid-template:"a a" auto "hud hud" auto "s s" minmax(0,1fr) "b b" auto/minmax(0,1fr) minmax(0,1fr)}
+  body.full.two #padL{grid-area:a;transform:rotate(180deg)}body.full.two #padR{grid-area:b}
+  body.full.two .pad{justify-content:space-between;padding:4px 10px}
+  body.full.two .dp{width:min(170px,34vw)}body.full.two .bb{width:min(140px,26vw)}}
+/* 4 players: controls in the corners, the top two turned towards the players on the far side */
+body.full:not(.four) .pad.x{display:none}
+body.full.four .pad{flex-direction:row;align-items:center;gap:clamp(6px,2vmin,16px);transform:none;min-width:0}
+body.full.four .pad .dp,body.full.four .pad .bb{align-self:center}
+body.full.four .dp{width:min(150px,22vmin)}body.full.four .bb{width:min(110px,16vmin)}
+body.full.four #padL{grid-area:tl;transform:rotate(180deg)}body.full.four #pad3{grid-area:tr;transform:rotate(180deg)}
+body.full.four #pad4{grid-area:bl}body.full.four #padR{grid-area:br}
+body.full.four .cab{grid-template:"tl tr" auto "hud hud" auto "s s" minmax(0,1fr) "bl br" auto/minmax(0,1fr) minmax(0,1fr)}
+@media(orientation:landscape){body.full.four .cab{grid-template:"hud hud hud" auto "tl s tr" minmax(0,1fr) "bl s br" minmax(0,1fr)/auto minmax(0,1fr) auto}
+  body.full.four #padL,body.full.four #pad3{align-self:start}body.full.four #pad4,body.full.four #padR{align-self:end}}
 aside{display:grid;gap:18px}
 .card{background:#0f2a52;border-radius:14px;padding:16px 18px}
 .card h3{font:700 19px/1.3 var(--pix);color:var(--acc);margin-bottom:10px}
@@ -85,7 +105,7 @@ aside{display:grid;gap:18px}
 kbd{font:600 14px var(--pix);background:var(--ink);color:#163a6b;border-radius:5px;padding:4px 6px;box-shadow:0 3px 0 var(--mut)}
 .sw{width:28px;height:28px;border-radius:7px;flex:none;display:grid;place-items:center;color:#fff;font:700 13px var(--pix)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
-.c1 h3{color:var(--p1)}.c2 h3{color:var(--p2)}
+.c1 h3{color:var(--p1)}.c2 h3{color:var(--p2)}.c3 h3{color:var(--p3)}.c4 h3{color:var(--p4)}
 @media(max-width:600px){header{padding:10px 12px 8px}header p{display:none}main{padding:12px 8px 32px}.cab{padding:8px;border-radius:16px}.st{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -99,7 +119,9 @@ kbd{font:600 14px var(--pix);background:var(--ink);color:#163a6b;border-radius:5
   <section class="cab" aria-label="Cabinato di gioco">
     <div class="hud">
       <div class="pl p1"><span class="nm">Scintilla</span><div class="pips" id="pip0"></div><span class="st" id="st0"></span></div>
+      <div class="pl p3"><span class="nm">Molla</span><div class="pips" id="pip2"></div><span class="st" id="st2"></span></div>
       <div class="mid"><div class="clock" id="clock">2:30</div><button class="pz" id="pz" aria-label="Pausa">II</button></div>
+      <div class="pl p4"><span class="nm">Rondella</span><div class="pips" id="pip3"></div><span class="st" id="st3"></span></div>
       <div class="pl p2"><span class="nm" id="nm1">Bullone</span><div class="pips" id="pip1"></div><span class="st" id="st1"></span></div>
     </div>
     <div class="stage" id="stage"><div class="screen" id="screen">
@@ -112,6 +134,7 @@ kbd{font:600 14px var(--pix);background:var(--ink);color:#163a6b;border-radius:5
           <div class="seg" id="modes">
             <button id="m-cpu" aria-pressed="true">Contro il computer</button>
             <button id="m-2p" aria-pressed="false">2 giocatori</button>
+            <button id="m-4p" aria-pressed="false">4 giocatori</button>
           </div>
           <span class="lbl">Round per vincere</span>
           <div class="seg" id="tgts">
@@ -126,12 +149,22 @@ kbd{font:600 14px var(--pix);background:var(--ink);color:#163a6b;border-radius:5
     </div></div>
     <div class="pad" id="padL"><div class="dp" data-p="0"><i data-d="0">&#9650;</i><i data-d="2">&#9664;</i><i data-d="3">&#9654;</i><i data-d="1">&#9660;</i><i class="dg" data-c="0,2">&#9700;</i><i class="dg" data-c="0,3">&#9701;</i><i class="dg" data-c="1,2">&#9699;</i><i class="dg" data-c="1,3">&#9698;</i></div><button class="bb" data-p="0">BOMBA</button></div>
     <div class="pad" id="padR"><div class="dp" data-p="1"><i data-d="0">&#9650;</i><i data-d="2">&#9664;</i><i data-d="3">&#9654;</i><i data-d="1">&#9660;</i><i class="dg" data-c="0,2">&#9700;</i><i class="dg" data-c="0,3">&#9701;</i><i class="dg" data-c="1,2">&#9699;</i><i class="dg" data-c="1,3">&#9698;</i></div><button class="bb" data-p="1">BOMBA</button></div>
+    <div class="pad x" id="pad3"><div class="dp" data-p="2"><i data-d="0">&#9650;</i><i data-d="2">&#9664;</i><i data-d="3">&#9654;</i><i data-d="1">&#9660;</i><i class="dg" data-c="0,2">&#9700;</i><i class="dg" data-c="0,3">&#9701;</i><i class="dg" data-c="1,2">&#9699;</i><i class="dg" data-c="1,3">&#9698;</i></div><button class="bb" data-p="2">BOMBA</button></div>
+    <div class="pad x" id="pad4"><div class="dp" data-p="3"><i data-d="0">&#9650;</i><i data-d="2">&#9664;</i><i data-d="3">&#9654;</i><i data-d="1">&#9660;</i><i class="dg" data-c="0,2">&#9700;</i><i class="dg" data-c="0,3">&#9701;</i><i class="dg" data-c="1,2">&#9699;</i><i class="dg" data-c="1,3">&#9698;</i></div><button class="bb" data-p="3">BOMBA</button></div>
   </section>
   <aside>
     <div class="two">
       <div class="card c1"><h3>Scintilla</h3><ul>
         <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> muovi</li>
         <li><kbd>Spazio</kbd> bomba</li>
+      </ul></div>
+      <div class="card c3"><h3>Molla</h3><ul>
+        <li><kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> muovi</li>
+        <li><kbd>O</kbd> bomba</li>
+      </ul></div>
+      <div class="card c4"><h3>Rondella</h3><ul>
+        <li><kbd>8</kbd><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd> muovi (tastierino)</li>
+        <li><kbd>0</kbd> bomba</li>
       </ul></div>
       <div class="card c2"><h3>Bullone</h3><ul>
         <li><kbd>&#8593;</kbd><kbd>&#8592;</kbd><kbd>&#8595;</kbd><kbd>&#8594;</kbd> muovi</li>
@@ -160,10 +193,11 @@ const D4=[[0,-1],[0,1],[-1,0],[1,0]];
 const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 cv.width=W*T;cv.height=H*T;
 const $=id=>document.getElementById(id);
-const COL=['#ff5d73','#4fb8ff'],DARK=['#c22f4a','#1f74c4'];
+const COL=['#ff5d73','#4fb8ff','#3ed17a','#b07cff'],DARK=['#c22f4a','#1f74c4','#1e8f4a','#6f3fc8'];
 const PU={bomb:'#4a7dff',fire:'#ff5a3c',speed:'#2fbf71'};
-let noise=new Float32Array(N),noiseT=0,g,pu,hid,bombs,flames,players,mode='cpu',target=3,score=[0,0],state='menu',clock=150,shake=0,endT=0,readyT=0,anim=0,parts=[];
-const held=[[],[]],bombReq=[false,false],touchDir=[[],[]];
+let noise=new Float32Array(N),noiseT=0,g,pu,hid,bombs,flames,players,mode='cpu',target=3,score=[0,0,0,0],state='menu',clock=150,shake=0,endT=0,readyT=0,anim=0,parts=[];
+const held=[[],[],[],[]],bombReq=[false,false,false,false],touchDir=[[],[],[],[]];
+const NP=()=>mode==='4p'?4:2;
 
 /* ---------- audio ---------- */
 let ac=null;
@@ -180,8 +214,8 @@ function pickGrid(){let w=15,h=13;
     for(let a=11;a<=25;a+=2)for(let c=11;c<=25;c+=2){const t=Math.min(sw/a,sh/c),sc=t*t*a*c/(sw*sh)-Math.abs(a*c-195)/195*.15;if(sc>bs){bs=sc;w=a;h=c}}}
   W=w;H=h;N=W*H;cv.width=W*T;cv.height=H*T;noise=new Float32Array(N);noiseT=0;$('screen').style.aspectRatio=W+'/'+H;fit()}
 function newRound(){
-  pickGrid();touchDir[0]=[];touchDir[1]=[];
-  const spawnSafe=new Set([[1,1],[2,1],[1,2],[W-2,H-2],[W-3,H-2],[W-2,H-3]].map(([x,y])=>y*W+x));
+  pickGrid();for(let i=0;i<4;i++){touchDir[i]=[];held[i].length=0}
+  const spawnSafe=new Set([[1,1],[2,1],[1,2],[W-2,H-2],[W-3,H-2],[W-2,H-3],...(NP()===4?[[W-2,1],[W-3,1],[W-2,2],[1,H-2],[2,H-2],[1,H-3]]:[])].map(([x,y])=>y*W+x));
   g=new Uint8Array(N);pu={};hid={};bombs=[];flames=new Map();parts=[];shake=0;clock=150;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;
     if(x===0||y===0||x===W-1||y===H-1||(x%2===0&&y%2===0))g[k]=1;
@@ -191,9 +225,8 @@ function newRound(){
   for(let n=0;n<5&&cr.length;n++){const k=cr.splice((Math.random()*cr.length)|0,1)[0];g[k]=3;if(!hid[k]&&Math.random()<.5){const q=Math.random();hid[k]=q<.38?'bomb':q<.74?'fire':'speed'}}
   /* 6 stone blocks: two bombs to break */
   for(let n=0;n<6&&cr.length;n++){const k=cr.splice((Math.random()*cr.length)|0,1)[0];g[k]=4;if(!hid[k]&&Math.random()<.5){const q=Math.random();hid[k]=q<.38?'bomb':q<.74?'fire':'speed'}}
-  players=[mk(0,1,1,2),mk(1,W-2,H-2,0)];
+  players=[mk(0,1,1,2),mk(1,W-2,H-2,0)];if(NP()===4)players.push(mk(2,W-2,1,1),mk(3,1,H-2,0));
   players[1].cpu=mode==='cpu';
-  held[0].length=held[1].length=0;
   state='ready';readyT=1.6;hud();
 }
 function mk(id,x,y,dir){return{id,x,y,tx:x,ty:y,t:0,mv:false,dir,max:1,r:2,spd:3.6,lvS:0,alive:true,die:0,step:0,cpu:false,ai:{wait:0,cool:0}}}
@@ -337,14 +370,15 @@ function grab(p){const k=p.y*W+p.x,u=pu[k];if(!u)return;delete pu[k];
   tone(523,.07,'square',.06);setTimeout(()=>tone(784,.1,'square',.06),70);hud()}
 
 /* ---------- flow ---------- */
-const NAMES=()=>['Scintilla',mode==='cpu'?'Bullone (CPU)':'Bullone'];
+const NAMES=()=>['Scintilla',mode==='cpu'?'Bullone (CPU)':'Bullone','Molla','Rondella'];
+const tally=()=>{const nm=NAMES();return players.map(p=>nm[p.id]+' '+score[p.id]).join(' · ')};
 function roundOver(w){
   state='over';if(w>=0)score[w]++;hud();
   const nm=NAMES();
   if(w>=0&&score[w]>=target){
-    showOv(nm[w]+' vince!',`Partita finita ${score[0]} a ${score[1]}.`,[['Rivincita',()=>{score=[0,0];newRound()}],['Menu',menu]]);
+    showOv(nm[w]+' vince!',`Partita finita. ${tally()}.`,[['Rivincita',()=>{score=[0,0,0,0];newRound()}],['Menu',menu]]);
     tone(523,.15);setTimeout(()=>tone(659,.15),150);setTimeout(()=>tone(784,.3),300);
-  }else showOv(w<0?'Pareggio':nm[w]+' fa centro!',`Punteggio ${score[0]} a ${score[1]}. Primo a ${target} vince.`,[['Prossimo round',newRound]]);
+  }else showOv(w<0?'Pareggio':nm[w]+' fa centro!',`${tally()}. Primo a ${target} vince.`,[['Prossimo round',newRound]]);
 }
 function showOv(t,p,btns){$('ovt').textContent=t;$('ovp').textContent=p;const b=$('ovb');b.innerHTML='';
   btns.forEach(([l,f],i)=>{const e=document.createElement('button');e.textContent=l;if(!i)e.className='go';e.onclick=()=>{audio();$('ov2').hidden=true;f()};b.appendChild(e)});
@@ -353,7 +387,7 @@ function menu(){document.body.classList.remove('full');try{if(document.fullscree
 function pause(){if(state==='play'||state==='ready'){const prev=state;state='pause';showOv('Pausa','Il gioco è fermo.',[['Riprendi',()=>{state=prev}],['Menu',menu]])}}
 function hud(){
   const nm=NAMES();$('nm1').textContent=nm[1];
-  for(let i=0;i<2;i++){$('pip'+i).innerHTML=Array.from({length:target},(_,j)=>`<i class="${j<score[i]?'on':''}"></i>`).join('');
+  for(let i=0;i<4;i++){$('pip'+i).innerHTML=Array.from({length:target},(_,j)=>`<i class="${j<score[i]?'on':''}"></i>`).join('');
     const p=players&&players[i];$('st'+i).textContent=p?`Bombe ${p.max} · Fiamma ${p.r} · Vel ${p.lvS+1}`:''}
 }
 
@@ -455,15 +489,18 @@ function draw(){
     cx.lineWidth=T*.22;cx.strokeStyle='#0f2a52';cx.lineJoin='round';cx.strokeText(txt,W*T/2,H*T/2);cx.fillStyle='#ffd23f';cx.fillText(txt,W*T/2,H*T/2)}
   cx.restore();
 }
-const facing=()=>isFull()&&mode==='2p'&&innerWidth>innerHeight;
+function seatRot(p){if(!isFull()||mode==='cpu')return 0;const land=innerWidth>innerHeight;
+  if(mode==='4p')return p.id===0||p.id===2?Math.PI:0;          /* top corners sit on the far side */
+  if(land)return p.id===0?Math.PI/2:-Math.PI/2;                   /* left and right sides */
+  return p.id===0?Math.PI:0}                                       /* top and bottom ends */
 function drawP(p){
   if(!p.alive&&p.die>1.1)return;
   if(!p.alive&&Math.sin(p.die*40)>0)return;
   const fx=p.x+(p.tx-p.x)*(p.mv?p.t:0),fy=p.y+(p.ty-p.y)*(p.mv?p.t:0);
   const c0=(fx+.5)*T,b=p.mv?Math.abs(Math.sin(p.step*Math.PI))*T*.08:Math.abs(Math.sin(anim*3+p.id))*T*.03;
   /* 2 players facing each other on a tablet: each robot stands upright for the player on its side */
-  const rot=facing()?(p.id===0?Math.PI/2:-Math.PI/2):0;
-  const[sx,sy]=D4[p.dir],dx=rot===0?sx:rot>0?sy:-sy,dy=rot===0?sy:rot>0?-sx:sx;
+  const rot=seatRot(p),cr=Math.round(Math.cos(rot)),sr=Math.round(Math.sin(rot));
+  const[sx,sy]=D4[p.dir],dx=sx*cr+sy*sr,dy=-sx*sr+sy*cr;
   const s=p.alive?1:Math.max(0,1-p.die),col=COL[p.id],dk=DARK[p.id];
   cx.save();cx.translate(c0,(fy+.5)*T);cx.rotate(rot);cx.translate(0,-T*.05-b);cx.scale(s,s);
   
@@ -489,12 +526,12 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(state!=='menu'&&state!=='pause')update(dt);
   if(g)draw();
   hudT-=dt;if(hudT<=0&&players){hudT=.2;$('clock').textContent=fmt(clock);
-    for(let i=0;i<2;i++){const p=players[i];$('st'+i).textContent=`Bombe ${p.max} · Fiamma ${p.r} · Vel ${p.lvS+1}`}}
+    for(const p of players){const i=p.id;$('st'+i).textContent=`Bombe ${p.max} · Fiamma ${p.r} · Vel ${p.lvS+1}`}}
   requestAnimationFrame(loop)}
 
 /* ---------- input ---------- */
-const KB=[{KeyW:0,KeyS:1,KeyA:2,KeyD:3,Space:'b'},{ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,Enter:'b',NumpadEnter:'b',ShiftRight:'b'}];
-function who(code){for(let i=0;i<2;i++)if(code in KB[i]){const pl=mode==='cpu'?0:i;return[pl,KB[i][code]]}return null}
+const KB=[{KeyW:0,KeyS:1,KeyA:2,KeyD:3,Space:'b'},{ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,Enter:'b',NumpadEnter:'b',ShiftRight:'b'},{KeyI:0,KeyK:1,KeyJ:2,KeyL:3,KeyO:'b'},{Numpad8:0,Numpad5:1,Numpad4:2,Numpad6:3,Numpad0:'b'}];
+function who(code){for(let i=0;i<4;i++)if(code in KB[i]){if(mode==='cpu'&&i>1||mode==='2p'&&i>1)return null;const pl=mode==='cpu'?0:i;return[pl,KB[i][code]]}return null}
 addEventListener('keydown',e=>{
   if(e.code==='KeyP'||e.code==='Escape'){if(state==='pause'){$('ovb').firstChild.click()}else pause();return}
   const w=who(e.code);if(!w)return;
@@ -503,7 +540,7 @@ addEventListener('keydown',e=>{
   if(a==='b'){if(!e.repeat)bombReq[pl]=true}else if(!held[pl].includes(a))held[pl].push(a);
 });
 addEventListener('keyup',e=>{const w=who(e.code);if(!w)return;const[pl,a]=w;if(a!=='b'){const i=held[pl].indexOf(a);if(i>=0)held[pl].splice(i,1)}});
-addEventListener('blur',()=>{held[0].length=held[1].length=0});
+addEventListener('blur',()=>{for(const h of held)h.length=0});
 const plOf=el=>mode==='cpu'?0:+el.dataset.p;
 for(const dp of document.querySelectorAll('.dp')){
   const set=e=>{const r=dp.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;let c=[];
@@ -522,11 +559,12 @@ new ResizeObserver(fit).observe($('stage'));
 const pick=(grp,id)=>{for(const b of $(grp).children)b.setAttribute('aria-pressed',b.id===id)};
 $('m-cpu').onclick=()=>{mode='cpu';pick('modes','m-cpu')};
 $('m-2p').onclick=()=>{mode='2p';pick('modes','m-2p')};
+$('m-4p').onclick=()=>{mode='4p';pick('modes','m-4p')};
 for(const n of[2,3,5])$('t-'+n).onclick=()=>{target=n;pick('tgts','t-'+n)};
 $('start').onclick=()=>{audio();
-  document.body.classList.toggle('cpu',mode==='cpu');
+  const bc=document.body.classList;bc.toggle('cpu',mode==='cpu');bc.toggle('two',mode==='2p');bc.toggle('four',mode==='4p');
   if(matchMedia('(pointer:coarse)').matches){document.body.classList.add('full');try{const q=document.documentElement.requestFullscreen?.();if(q)q.catch(()=>{})}catch(e){}}
-  $('ov').hidden=true;score=[0,0];newRound()};
+  $('ov').hidden=true;score=[0,0,0,0];newRound()};
 
 newRound();state='menu';hud();
 requestAnimationFrame(loop);

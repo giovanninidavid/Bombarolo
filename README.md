@@ -3,7 +3,7 @@
 # Botti nel Labirinto
 
 Gioco in stile arcade, con grafica cartoon, in cui due robottini piazzano bombe in un labirinto, fanno saltare le casse e cercano di colpirsi a vicenda.
-Si gioca in due sulla stessa tastiera o sullo stesso tablet, oppure contro il computer.
+Si gioca in due o in quattro sulla stessa tastiera o sullo stesso tablet, oppure contro il computer.
 
 È un'unica pagina HTML, senza installazioni: basta aprire `index.html` nel browser.
 
@@ -13,8 +13,10 @@ Si gioca in due sulla stessa tastiera o sullo stesso tablet, oppure contro il co
 |---|---|---|
 | Scintilla (rosso) | W A S D | Spazio |
 | Bullone (blu) | Frecce | Invio |
+| Molla (verde) | I J K L | O |
+| Rondella (viola) | 8 4 5 6 del tastierino | 0 del tastierino |
 
-Su tablet e telefono il gioco va a schermo intero, con una croce direzionale (anche in diagonale) e un tasto BOMBA per ogni giocatore. Con **P** o con il tasto pausa si ferma il gioco.
+Su tablet e telefono il gioco va a schermo intero, con una croce direzionale (anche in diagonale) e un tasto BOMBA per ogni giocatore. In 2 giocatori i comandi stanno uno per lato (in verticale uno in alto e uno in basso); in 4 giocatori stanno nei quattro angoli, e quelli in alto sono girati verso chi siede dall'altra parte. Con **P** o con il tasto pausa si ferma il gioco.
 
 ## Blocchi
 
