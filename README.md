@@ -34,6 +34,16 @@ Su tablet e telefono il gioco va a schermo intero, con una croce direzionale (an
 - **Bomba perforante** (rosa, con la freccia): la prossima bomba che piazzi attraversa tutte le casse di legno in fila, invece di fermarsi alla prima.
 - **Ghiaccio** (azzurro, con il fiocco di neve): tutti gli altri robot restano congelati per 2 secondi.
 - **Teschio** (viola): da evitare! Chi lo prende va a metà velocità per 4 secondi.
+- **Telecomando** (violetto): la prossima bomba non scoppia da sola, la fai scoppiare tu premendo di nuovo BOMBA (dopo 9 secondi scoppia comunque).
+- **Calcio** (arancione): camminando contro una bomba la fai scivolare finché trova un ostacolo. Vale per tutto il round.
+- **Pattini** (verde acqua): velocità massima per 8 secondi.
+- **Cuore** (rosa chiaro): la prima fiamma che ti prende non ti elimina.
+- **Calamita** (rosso scuro): per 10 secondi gli oggetti a due caselle da te ti vengono incontro (il teschio no).
+- **Fantasma** (grigio): per 5 secondi passi dentro le casse di legno. Se finisce mentre sei dentro, vieni spostato nella casella libera più vicina.
+- **Scambio** (verde oliva): ti scambi di posto con un avversario a caso.
+- **Mina** (grigio scuro): la prossima bomba diventa invisibile dopo un secondo e scoppia quando qualcuno ci passa sopra.
+
+Nel menu, alla voce **Oggetti speciali**, si sceglie se giocare con **Nessuno**, con **Tutti** oppure con **Scelgo io**, accendendo e spegnendo gli oggetti uno per uno. In rete li sceglie chi crea la partita.
 
 ## Passaggio segreto
 
