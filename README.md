@@ -31,6 +31,9 @@ Su tablet e telefono il gioco va a schermo intero, con una croce direzionale (an
 - Rosso: fiammata più lunga.
 - Verde: corri più veloce.
 - **Scudo da pompiere** (giallo): per 5 secondi le fiamme non ti fanno niente e il robot porta l'elmetto da pompiere.
+- **Bomba perforante** (rosa, con la freccia): la prossima bomba che piazzi attraversa tutte le casse di legno in fila, invece di fermarsi alla prima.
+- **Ghiaccio** (azzurro, con il fiocco di neve): tutti gli altri robot restano congelati per 2 secondi.
+- **Teschio** (viola): da evitare! Chi lo prende va a metà velocità per 4 secondi.
 
 ## Passaggio segreto
 
