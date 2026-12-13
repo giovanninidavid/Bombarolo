@@ -37,7 +37,7 @@ Ognuno gioca sul proprio telefono o tablet, fino a 4 giocatori.
 
 1. Aprite tutti il gioco dall'indirizzo GitHub Pages, collegati allo stesso Wi-Fi.
 2. Su un dispositivo premete **Gioca in rete → Crea partita**: compare un codice, per esempio `TIGRE42`. Chi crea la partita è Scintilla.
-3. Sugli altri dispositivi premete **Gioca in rete**, scrivete il codice e premete **Entra**.
+3. Sugli altri dispositivi premete **Gioca in rete → Entra con il codice**, toccate la parola e i due numeri e premete **Entra**.
 4. Chi ha creato la partita sceglie se dare i posti liberi al computer e preme **Inizia**.
 
 Il numero di round è quello scelto nel menu da chi crea la partita.
