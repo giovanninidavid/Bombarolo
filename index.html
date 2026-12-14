@@ -313,9 +313,11 @@ function pickGrid(){let w=15,h=13;
     for(let a=11;a<=25;a+=2)for(let c=11;c<=25;c+=2){const t=Math.min(sw/a,sh/c),sc=t*t*a*c/(sw*sh)-Math.abs(a*c-195)/195*.15;if(sc>bs){bs=sc;w=a;h=c}}}
   setGrid(w,h)}
 function setGrid(w,h){W=w;H=h;N=W*H;const[cw,ch]=dims();cv.width=cw;cv.height=ch;noise=new Float32Array(N);noiseT=0;$('screen').style.aspectRatio=cw+'/'+ch;fit()}
+/* posto di partenza a metà campo: tre caselle in fila più una via di fuga di lato, come negli angoli */
+function mid(y){const cx=(W-1)/2,c=cx%2?cx:cx-1,o=[[cx,y],[cx+1,y],[cx-1,y]];if(y>1)o.push([c,y-1]);if(y<H-2)o.push([c,y+1]);return o}
 function newRound(){
   pickGrid();for(let i=0;i<6;i++){touchDir[i]=[];held[i].length=0}
-  const spawnSafe=new Set([[1,1],[2,1],[1,2],[W-2,H-2],[W-3,H-2],[W-2,H-3],...(NP()===4||mode==='net'?[[W-2,1],[W-3,1],[W-2,2],[1,H-2],[2,H-2],[1,H-3]]:[]),...(mode==='net'?[...(net.ids.includes(4)?[0,1,-1].map(d=>[(W-1)/2+d,net.ids.includes(5)?1:tunY()]):[]),...(net.ids.includes(5)?[0,1,-1].map(d=>[(W-1)/2+d,H-2]):[])]:[])].map(([x,y])=>y*W+x));
+  const spawnSafe=new Set([[1,1],[2,1],[1,2],[W-2,H-2],[W-3,H-2],[W-2,H-3],...(NP()===4||mode==='net'?[[W-2,1],[W-3,1],[W-2,2],[1,H-2],[2,H-2],[1,H-3]]:[]),...(mode==='net'?[...(net.ids.includes(4)?mid(net.ids.includes(5)?1:tunY()):[]),...(net.ids.includes(5)?mid(H-2):[])]:[])].map(([x,y])=>y*W+x));
   g=new Uint8Array(N);pu={};hid={};bombs=[];mines=[];rec=[];recEv=[];rp=null;flames=new Map();parts=[];shake=0;clock=150;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;
     if(x===0||y===0||x===W-1||y===H-1||(x%2===0&&y%2===0))g[k]=1;
