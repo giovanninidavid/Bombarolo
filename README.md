@@ -45,6 +45,10 @@ Su tablet e telefono il gioco va a schermo intero, con una croce direzionale (an
 
 Nel menu, alla voce **Oggetti speciali**, si sceglie se giocare con **Nessuno**, con **Tutti** oppure con **Scelgo io**, accendendo e spegnendo gli oggetti uno per uno. In rete li sceglie chi crea la partita.
 
+## Replay
+
+Alla fine di ogni round il colpo decisivo viene rimostrato al rallentatore, con la scritta REPLAY. Per saltarlo basta premere BOMBA.
+
 ## Passaggio segreto
 
 A metà campo c'è un'uscita viola su ogni lato. Esci da una parte e rientri dall'altra. Le fiamme non ci passano.

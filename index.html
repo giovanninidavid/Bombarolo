@@ -316,7 +316,7 @@ function setGrid(w,h){W=w;H=h;N=W*H;const[cw,ch]=dims();cv.width=cw;cv.height=ch
 function newRound(){
   pickGrid();for(let i=0;i<6;i++){touchDir[i]=[];held[i].length=0}
   const spawnSafe=new Set([[1,1],[2,1],[1,2],[W-2,H-2],[W-3,H-2],[W-2,H-3],...(NP()===4||mode==='net'?[[W-2,1],[W-3,1],[W-2,2],[1,H-2],[2,H-2],[1,H-3]]:[]),...(mode==='net'?[...(net.ids.includes(4)?[0,1,-1].map(d=>[(W-1)/2+d,net.ids.includes(5)?1:tunY()]):[]),...(net.ids.includes(5)?[0,1,-1].map(d=>[(W-1)/2+d,H-2]):[])]:[])].map(([x,y])=>y*W+x));
-  g=new Uint8Array(N);pu={};hid={};bombs=[];mines=[];flames=new Map();parts=[];shake=0;clock=150;
+  g=new Uint8Array(N);pu={};hid={};bombs=[];mines=[];rec=[];recEv=[];rp=null;flames=new Map();parts=[];shake=0;clock=150;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;
     if(x===0||y===0||x===W-1||y===H-1||(x%2===0&&y%2===0))g[k]=1;
     else if(!spawnSafe.has(k)&&Math.random()<.72){g[k]=2;if(Math.random()<.4){hid[k]=rndPU()}}}
@@ -404,7 +404,7 @@ const FXS={smash:(k,ty)=>smashFx(k,ty),chips:k=>chips(k),boom:(x,y)=>explodeFx(x
   ice:()=>{tone(1400,.35,'sine',.07,500);setTimeout(()=>tone(1900,.25,'triangle',.05,900),80)},skull:()=>{tone(220,.25,'sawtooth',.07,110);setTimeout(()=>tone(160,.35,'sawtooth',.07,80),200)},
   shield:()=>{tone(392,.1,'triangle',.08);setTimeout(()=>tone(587,.1,'triangle',.08),90);setTimeout(()=>tone(880,.18,'triangle',.08),180)},
   win:()=>{tone(523,.15);setTimeout(()=>tone(659,.15),150);setTimeout(()=>tone(784,.3),300)}};
-function fx(name,...a){FXS[name](...a);if(net&&net.role==='host'&&net.started)net.ev.push([name,...a])}
+function fx(name,...a){if(state==='play'||state==='end')recEv.push([name,...a]);FXS[name](...a);if(net&&net.role==='host'&&net.started)net.ev.push([name,...a])}
 
 /* ---------- AI ---------- */
 function danger(extra){
@@ -491,8 +491,26 @@ function steerHuman(p,left){if(p.frz>0)return;const c=humanDirs(p);
       [p.x,p.tx]=[p.tx,p.x];[p.y,p.ty]=[p.ty,p.y];p.t=1-p.t;p.dir^=1}}
   else if(c.length){const d=steer(p,c).find(d=>canGo(p,d));
     if(d!==undefined){p.dir=d;p.tx=p.x+D4[d][0];p.ty=p.y+D4[d][1];p.mv=true;p.t=left*vel(p)}else{p.dir=c[0];if(p.kick&&bombAt(p.y*W+p.x+D4[c[0]][0]+D4[c[0]][1]*W)){if(net&&net.role==='client')net.kk=c[0];else kick(p,c[0])}}}}
+/* ---------- replay: gli ultimi secondi del round, rivisti al rallentatore ---------- */
+let rec=[],recEv=[],rp=null;
+function record(){const last=rec[rec.length-1];let gg=last&&last.g;if(!gg||gg.some((v,i)=>v!==g[i]))gg=g.slice();
+  rec.push({t:150-clock+(1.3-(state==='end'?endT:1.3)),g:gg,pl:players.map(p=>({...p})),b:bombs.map(b=>({...b})),f:[...flames],pu:Object.entries(pu).map(([k,u])=>[+k,{...u}]),mi:mines.map(m=>({...m})),ev:recEv.splice(0)});
+  while(rec.length>1&&rec[rec.length-1].t-rec[0].t>3.2)rec.shift()}
+function showFrame(fr){g=fr.g.slice();for(const q of fr.pl){const p=players.find(x=>x.id===q.id);if(p)Object.assign(p,q)}
+  bombs=fr.b.map(b=>({...b}));flames=new Map(fr.f);pu={};for(const[k,u]of fr.pu)pu[k]={...u};mines=fr.mi.map(m=>({...m}))}
+function replayTick(dt){rp.age+=dt;rp.t+=dt*.5;
+  const skip=rp.age>.6&&bombReq.some(Boolean);bombReq.fill(false);
+  while(rp.i<rec.length-1&&rec[rp.i+1].t<=rp.t){rp.i++;if(!skip)for(const e of rec[rp.i].ev)fx(...e)}
+  if(skip)rp.i=rec.length-1;
+  showFrame(rec[rp.i]);
+  if(rp.i>=rec.length-2)rp.i=rec.length-1;   /* l'ultimo fotogramma è lo stato vero di fine round */
+  showFrame(rec[rp.i]);
+  if(rp.i>=rec.length-1){const w=rp.w;rp=null;rec=[];roundOver(w)}}
+function replayLabel(w,sz){if(state!=='replay'||Math.sin(anim*6)<-.3)return;cx.save();cx.font=`700 ${sz}px Fredoka,Rubik,sans-serif`;cx.textAlign='left';cx.textBaseline='top';
+  cx.lineWidth=sz*.2;cx.strokeStyle='#0f2a52';cx.lineJoin='round';cx.strokeText('● REPLAY',sz*.5,sz*.4);cx.fillStyle='#ff5d73';cx.fillText('● REPLAY',sz*.5,sz*.4);cx.restore()}
 function update(dt){
   tickFx(dt);
+  if(state==='replay'){replayTick(dt);return}
   for(const k in pu)pu[k].safe-=dt;
   for(const[k,v]of flames){if(v-dt<=0)flames.delete(k);else flames.set(k,v-dt)}
   if(state==='ready'){readyT-=dt;if(readyT<=0){state='play';fx('go')}return}
@@ -526,7 +544,12 @@ function update(dt){
     if(flames.has(tileOf(p))&&!(p.sh>0)&&!(p.inv>0)){if(p.heart>0){p.heart=0;p.inv=1.3;fx('heart')}else{p.alive=false;p.die=0;fx('die')}}   /* il cuore salva una volta */
   }
   if(state==='play'){const al=players.filter(p=>p.alive);if(al.length<=1){state='end';endT=1.3}}
-  else if(state==='end'){endT-=dt;if(endT<=0){const al=players.filter(p=>p.alive);roundOver(al.length===1?al[0].id:-1)}}
+  else if(state==='end'){endT-=dt;if(endT<=0){const al=players.filter(p=>p.alive),w=al.length===1?al[0].id:-1;record();
+      if(rec.length>20){const n=al.length,d=rec.findIndex(fr=>fr.pl.filter(q=>q.alive).length===n),td=rec[Math.max(0,d)].t;   /* si rivede da poco prima dell'ultimo colpo */
+        rec=rec.filter((fr,i)=>i===rec.length-1||fr.t>=td-1.1&&fr.t<=td+.9);
+        state='replay';rp={i:0,t:rec[0].t,w,age:0};parts=[];bombReq.fill(false);showFrame(rec[0]);return}
+      roundOver(w);return}}
+  record();
 }
 function grab(p){const k=p.y*W+p.x,u=pu[k];if(!u)return;delete pu[k];
   if(u.t==='bomb')p.max=Math.min(8,p.max+1);else if(u.t==='fire')p.r=Math.min(10,p.r+1);else if(u.t==='shield')p.sh=5;else if(u.t==='pierce')p.pierce=true;else if(u.t==='skull')p.slow=4;
@@ -711,6 +734,7 @@ function drawIso(){
         cx.fillStyle=gr;cx.beginPath();cx.ellipse(ex,ey,j===1?14:10,h*.62,0,0,7);cx.fill()}}
   }
   {const sv=parts;parts=sv.map(p=>{const[a,b]=IP(p.x/T-.5,p.y/T-.5);return{...p,x:a,y:b}});drawParts();parts=sv}
+  replayLabel(cv.width,40);
   if(state==='ready'){const txt=readyT>.5?'Pronti...':'Via!';cx.font='700 62px Fredoka,Rubik,sans-serif';cx.textAlign='center';cx.textBaseline='middle';
     cx.lineWidth=11;cx.strokeStyle='#0f2a52';cx.lineJoin='round';cx.strokeText(txt,cv.width/2,cv.height/2);cx.fillStyle='#ffd23f';cx.fillText(txt,cv.width/2,cv.height/2)}
 }
@@ -762,6 +786,7 @@ function draw(){
       cx.fillStyle=gr;cx.beginPath();cx.ellipse(ex,ey,T*(j===1?.3:.22),h*.62,0,0,7);cx.fill()}}
   cx.restore();
   drawParts();
+  replayLabel(W*T,T*.8);
   if(state==='ready'){const txt=readyT>.5?'Pronti...':'Via!';cx.font=`700 ${T*1.3}px Fredoka,Rubik,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
     cx.lineWidth=T*.22;cx.strokeStyle='#0f2a52';cx.lineJoin='round';cx.strokeText(txt,W*T/2,H*T/2);cx.fillStyle='#ffd23f';cx.fillText(txt,W*T/2,H*T/2)}
   cx.restore();
@@ -1023,7 +1048,7 @@ function applySnap(s){const w=num(s.W)|0,h=num(s.H)|0,q=num(s.q);if(w<5||h<5||w>
   playEv(s);
   if(q<=net.sq)return;net.sq=q;             /* arrivato in ritardo: effetti sì, posizioni no */
   if(typeof s.th==='string'&&Object.hasOwn(THEMES,s.th)&&s.th!==theme)setTheme(s.th);
-  const st=['ready','play','end','over','pause'].includes(s.st)?s.st:'play',rd=num(s.rd);
+  const st=['ready','play','end','over','pause','replay'].includes(s.st)?s.st:'play',rd=num(s.rd);
   const keep=rd===net.rd&&(st==='play'||st==='end'),old=players||[];net.rd=rd;
   players=(s.pl||[]).filter(a=>Array.isArray(a)&&ALL.includes(a[0])).map(a=>{const[id,x,y,tx,ty,t,mv,dir,al,die,step,max,r,lvS,spd,sh,slow,frz,prc,rc,kck,skate,heart,mag,gh,mine,inv,tp]=a.map(num);
     const o=old.find(p=>p.id===id),stats={alive:!!al,die,max,r,lvS,spd,sh,slow,frz,pierce:!!prc,rc:!!rc,kick:!!kck,skate,heart,mag,gh,mine:!!mine,inv,tp},pos={x,y,tx,ty,t,mv:!!mv,dir:dir&3,step};
