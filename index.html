@@ -77,7 +77,7 @@ body.full header,body.full aside{display:none}
 body.full main{display:block;padding:0;max-width:none}
 body.full .cab{position:fixed;inset:0;max-width:none;min-width:0;border-radius:0;padding:8px;box-shadow:none;display:grid;gap:8px;touch-action:none;
   grid-template:"hud hud" auto "s s" minmax(0,1fr) "l r" auto/minmax(0,1fr) minmax(0,1fr)}
-@media(orientation:landscape){body.full .cab{grid-template:"hud hud hud" auto "l s r" minmax(0,1fr)/auto minmax(0,1fr) auto}body.full .pad{flex-direction:column;align-items:stretch;min-width:calc(min(180px,30vmin) + min(60px,9vmin))}body.full .pad{transform:translateY(.5cm)}@media(min-width:700px) and (min-height:500px){body.full .pad{transform:translateY(1cm)}}body.full .pad .dp{align-self:flex-start}body.full .pad .bb{align-self:flex-end}}
+@media(orientation:landscape){body.full .cab{grid-template:"hud hud hud" auto "l s r" minmax(0,1fr)/auto minmax(0,1fr) auto}body.full .pad{flex-direction:column;align-items:stretch;min-width:calc(min(180px,30vmin) + min(60px,9vmin))}@media(min-width:700px) and (min-height:500px){body.full .pad{transform:translateY(1cm)}}body.full .pad .dp{align-self:flex-start}body.full .pad .bb{align-self:flex-end}}
 @media(orientation:portrait){body.full .cab{padding-bottom:2px}body.full .pad{padding-bottom:0}.dp{width:min(180px,30vmin,26vw)}.bb{width:min(150px,24vmin,20vw)}}
 body.full .hud{grid-area:hud;border-radius:12px;padding:6px 12px}
 body.full .stage{grid-area:s;display:grid;place-items:center;overflow:hidden}
@@ -86,6 +86,10 @@ body.full .pad{display:flex;padding:4px}
 body.full .pz{display:block}
 #padL{grid-area:l}#padR{grid-area:r}
 body.full.cpu #padL .bb,body.full.cpu #padR .dp{display:none}
+/* telefono, un giocatore per dispositivo: comandi più grandi, e la zona sensibile va oltre il disegno */
+.dp{position:relative}.dp::before{content:"";position:absolute;inset:-22px;border-radius:50%}
+@media(orientation:landscape) and (max-height:500px){body.full.cpu:not(.iso) .dp{width:min(190px,44vmin,22vw)}body.full.cpu:not(.iso) .bb{width:min(150px,36vmin,18vw)}body.full.cpu:not(.iso) .pad{min-width:calc(min(190px,44vmin,22vw) + 16px);justify-content:center}body.full.cpu:not(.iso) .pad .dp,body.full.cpu:not(.iso) .pad .bb{align-self:center}}
+@media(orientation:portrait) and (max-width:600px){body.full.cpu .dp{width:min(190px,44vw)}body.full.cpu .bb{width:min(150px,34vw)}body.full.cpu .pad{padding-bottom:max(18px,env(safe-area-inset-bottom))}}
 /* 2 players, portrait: one player at each end, the top controls turned towards the top player */
 @media(orientation:portrait){
   body.full.two .cab{grid-template:"a a" auto "hud hud" auto "s s" minmax(0,1fr) "b b" auto/minmax(0,1fr) minmax(0,1fr)}
@@ -906,14 +910,19 @@ addEventListener('keyup',e=>{if(typing(e))return;const w=who(e.code);if(!w)retur
 addEventListener('blur',()=>{for(const h of held)h.length=0});
 const plOf=el=>mode==='cpu'?0:mode==='net'?Math.max(0,net?net.slot:0):+el.dataset.p;
 for(const dp of document.querySelectorAll('.dp')){
-  const set=e=>{const r=dp.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,c=[];
+  /* il centro della croce segue il pollice: se tocchi vicino al centro si parte da lì, e se il dito scappa lontano il centro lo insegue,
+     così per cambiare direzione basta un piccolo movimento */
+  let ox=0,oy=0;
+  const set=(e,down)=>{const r=dp.getBoundingClientRect(),R=r.width*.2;let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,c=[];
+    if(down){if(Math.hypot(x,y)<r.width*.2){ox=x;oy=y}else ox=oy=0}
+    x-=ox;y-=oy;{const d=Math.hypot(x,y);if(d>R){ox+=x*(1-R/d);oy+=y*(1-R/d);x*=R/d;y*=R/d}}
     if(theme==='iso')[x,y]=[x+y,y-x];   /* campo inclinato: in alto a destra sullo schermo vuol dire "su" nel labirinto */
-    if(Math.hypot(x,y)>r.width*.1){const hd=x<0?2:3,vd=y<0?0:1,ax=Math.abs(x),ay=Math.abs(y);
-      c=Math.min(ax,ay)/Math.max(ax,ay)<.45?[ax>ay?hd:vd]:(ax>ay?[hd,vd]:[vd,hd])}
+    if(Math.hypot(x,y)>r.width*.08){const hd=x<0?2:3,vd=y<0?0:1,ax=Math.abs(x),ay=Math.abs(y);
+      c=Math.min(ax,ay)/Math.max(ax,ay)<.58?[ax>ay?hd:vd]:(ax>ay?[hd,vd]:[vd,hd])}
     touchDir[plOf(dp)]=c;const key=c.length===2?[...c].sort().join(','):'';
     for(const i of dp.children)i.classList.toggle('on',i.dataset.c?i.dataset.c===key:c.includes(+i.dataset.d))};
   const end=()=>{touchDir[plOf(dp)]=[];for(const i of dp.children)i.classList.remove('on')};
-  dp.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{dp.setPointerCapture(e.pointerId)}catch(_){}set(e)});
+  dp.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{dp.setPointerCapture(e.pointerId)}catch(_){}set(e,true)});
   dp.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')set(e)});
   dp.addEventListener('pointerup',end);dp.addEventListener('pointercancel',end);
 }
