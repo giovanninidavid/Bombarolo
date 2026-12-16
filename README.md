@@ -44,6 +44,7 @@ Su tablet e telefono il gioco va a schermo intero, con una croce direzionale (an
 - **Mina** (grigio scuro): la prossima bomba diventa invisibile dopo un secondo e scoppia quando qualcuno ci passa sopra.
 - **Cazzuola** (marrone): al posto della bomba costruisci un blocco di pietra nella casella davanti a te. Il blocco si rompe con due bombe.
 - **Fumogeno** (grigio-blu): sullo schermo degli altri giocatori la nebbia sale in 2 secondi, per 2 secondi non si vede niente (nemmeno il proprio robot), poi in 2 secondi si dirada. Compare solo quando ognuno ha il suo schermo: in rete o contro il computer.
+- **Cambia scenario** (fucsia): chi lo raccoglie fa cambiare lo scenario a tutti, a sorpresa.
 - **Mina di gas** (verde acido, una sola per schema): si piazza come una mina e sparisce. Chi ci passa sopra viene avvelenato: diventa giallo-verde, gli vengono le macchie viola, barcolla, e dopo 30 secondi è eliminato. Lo scudo da pompiere protegge dal gas e il cuore guarisce.
 
 Nel menu, alla voce **Oggetti speciali**, si sceglie se giocare con **Nessuno**, con **Tutti** oppure con **Scelgo io**, accendendo e spegnendo gli oggetti uno per uno. In rete li sceglie chi crea la partita.
@@ -60,7 +61,7 @@ A metà campo c'è un'uscita viola su ogni lato. Esci da una parte e rientri dal
 
 Ognuno gioca sul proprio telefono o tablet, fino a 6 giocatori. Il quinto è Dado (arancione) e il sesto è Vite (verde acqua).
 
-Nel menu si sceglie anche lo scenario: Classico, Futurista oppure Isometrico (campo visto di tre quarti, comandi inclinati).
+Nel menu si sceglie anche lo scenario: **Classico**, **Pasticceria** (biscotti, cioccolato, zucchero filato, e lo scoppio è uno schizzo di panna) oppure **Isola dei pirati** (sabbia, rocce, barili, mappe del tesoro e forzieri).
 
 1. Aprite tutti il gioco dall'indirizzo GitHub Pages, collegati allo stesso Wi-Fi.
 2. Su un dispositivo premete **Gioca in rete → Crea partita**: compare un codice, per esempio `TIGRE42`. Chi crea la partita è Scintilla.
