@@ -43,6 +43,7 @@ Su tablet e telefono il gioco va a schermo intero, con una croce direzionale (an
 - **Scambio** (verde oliva): ti scambi di posto con un avversario a caso.
 - **Mina** (grigio scuro): la prossima bomba diventa invisibile dopo un secondo e scoppia quando qualcuno ci passa sopra.
 - **Cazzuola** (marrone): al posto della bomba costruisci un blocco di pietra nella casella davanti a te. Il blocco si rompe con due bombe.
+- **Fumogeno** (grigio-blu): per 3 secondi gli altri giocatori vedono il loro schermo coperto di nebbia, tranne un piccolo cerchio attorno al proprio robot. Compare solo quando ognuno ha il suo schermo: in rete o contro il computer.
 - **Mina di gas** (verde acido, una sola per schema): si piazza come una mina e sparisce. Chi ci passa sopra viene avvelenato: diventa giallo-verde, gli vengono le macchie viola, barcolla, e dopo 30 secondi è eliminato. Lo scudo da pompiere protegge dal gas e il cuore guarisce.
 
 Nel menu, alla voce **Oggetti speciali**, si sceglie se giocare con **Nessuno**, con **Tutti** oppure con **Scelgo io**, accendendo e spegnendo gli oggetti uno per uno. In rete li sceglie chi crea la partita.
