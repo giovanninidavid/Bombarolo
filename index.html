@@ -355,7 +355,9 @@ function newRound(){
     if(x===0||y===0||x===W-1||y===H-1||(x%2===0&&y%2===0)||two&&x===VW-1)g[k]=1;
     else if(!spawnSafe.has(k)&&Math.random()<.72){g[k]=2;if(Math.random()<.4){hid[k]=rndPU()}}}
   {const ty=tunY();for(const x of[0,1,W-2,W-1]){g[ty*W+x]=0;delete hid[ty*W+x]}}
-  for(const k of stairs.keys()){g[k]=0;delete hid[k]}
+  /* attorno a ogni scaletta c'è spazio libero: le quattro caselle vicine più due bracci con la curva, per poter mettere una bomba e ripararsi senza dover per forza risalire */
+  for(const k of stairs.keys()){const x=k%W,y=(k/W)|0;for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[2,1],[-2,-1]]){const xx=x+dx,yy=y+dy,nk=yy*W+xx;
+    if(xx<1||yy<1||xx>W-2||yy>H-2||g[nk]===1)continue;g[nk]=0;delete hid[nk]}}
   /* 5 paper blocks, taken from random crates */
   const cr=[];for(let k=0;k<N;k++)if(g[k]===2)cr.push(k);
   for(let n=0;n<5&&cr.length;n++){const k=cr.splice((Math.random()*cr.length)|0,1)[0];g[k]=3;if(!hid[k]&&Math.random()<.5){hid[k]=rndPU()}}
