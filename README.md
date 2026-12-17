@@ -49,6 +49,13 @@ Su tablet e telefono il gioco va a schermo intero, con una croce direzionale (an
 
 Nel menu, alla voce **Oggetti speciali**, si sceglie se giocare con **Nessuno**, con **Tutti** oppure con **Scelgo io**, accendendo e spegnendo gli oggetti uno per uno. In rete li sceglie chi crea la partita.
 
+## Labirinto: Normale, Maxi, Due piani
+
+Nel menu, alla voce **Labirinto**, si sceglie la forma del campo. Maxi e Due piani funzionano solo quando ognuno ha il suo schermo, cioè contro il computer o in rete (li sceglie chi crea la partita).
+
+- **Maxi**: il campo è grande circa il doppio e lo schermo segue il tuo robot. In alto a destra c'è una piccola mappa con i puntini di tutti i giocatori.
+- **Due piani**: due labirinti, uno sopra e uno sotto, collegati da tre scalette. Salendo su una scaletta si sbuca sull'altro piano. Ognuno vede solo il piano dove si trova e le bombe colpiscono solo quel piano. Sulle scalette non si possono piazzare bombe. Il passaggio segreto collega il lato sinistro del piano di sopra con il lato destro del piano di sotto.
+
 ## Replay
 
 Alla fine di ogni round il colpo decisivo viene rimostrato al rallentatore, con la scritta REPLAY. Per saltarlo basta premere BOMBA.
