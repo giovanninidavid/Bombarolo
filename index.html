@@ -354,7 +354,7 @@ function newRound(){
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;
     if(x===0||y===0||x===W-1||y===H-1||(x%2===0&&y%2===0)||two&&x===VW-1)g[k]=1;
     else if(!spawnSafe.has(k)&&Math.random()<.72){g[k]=2;if(Math.random()<.4){hid[k]=rndPU()}}}
-  {const ty=tunY();for(const x of[0,1,W-2,W-1]){g[ty*W+x]=0;delete hid[ty*W+x]}}
+  {const ty=tunY();for(const[x,y]of[[0,ty],[1,ty],[W-2,ty],[W-1,ty],[2,ty],[W-3,ty],[1,ty-1],[1,ty+1],[W-2,ty-1],[W-2,ty+1]]){if(y<1||y>H-2)continue;g[y*W+x]=0;delete hid[y*W+x]}}   /* davanti al passaggio segreto c'è spazio per muoversi, non un vicolo cieco */
   /* attorno a ogni scaletta c'è spazio libero: le quattro caselle vicine più due bracci con la curva, per poter mettere una bomba e ripararsi senza dover per forza risalire */
   for(const k of stairs.keys()){const x=k%W,y=(k/W)|0;for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[2,1],[-2,-1]]){const xx=x+dx,yy=y+dy,nk=yy*W+xx;
     if(xx<1||yy<1||xx>W-2||yy>H-2||g[nk]===1)continue;g[nk]=0;delete hid[nk]}}
