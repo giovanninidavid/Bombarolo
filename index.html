@@ -219,6 +219,7 @@ body.client .pz{display:none!important}
           <span class="lbl" id="laynote" hidden>Maxi e Due piani: solo contro il computer o in rete</span>
           <span class="lbl">Oggetti speciali</span>
           <div class="objs" id="objs"></div>
+          <div id="xo" style="display:contents"></div>
           <span class="lbl">Round per vincere</span>
           <div class="seg" id="tgts">
             <button id="t-2" aria-pressed="false">2</button>
@@ -277,7 +278,8 @@ body.client .pz{display:none!important}
       <li><span class="sw" style="background:#4f6d7a">&#9729;</span>Fumogeno (in rete o contro il computer): sullo schermo degli altri sale la nebbia, per 2 secondi non vedono niente, poi si dirada</li>
       <li><span class="sw" style="background:#7fbf1f">&#9729;</span>Mina di gas (una sola per schema): la nascondi come una mina; chi ci passa sopra diventa verde e malato e ha 30 secondi</li>
       <li><span class="sw" style="background:#6b4fd8">&#8596;</span>Passaggio segreto: esci da un lato a metà campo e rientri dall'altro</li>
-      <li><span class="sw" style="background:#f4f7ff;color:#1b3a6b">&#9787;</span>Fantasmino: chi è eliminato gira sul bordo del campo e ogni 10 secondi può lanciare una bomba verso l'interno con BOMBA</li>
+      <li><span class="sw" style="background:#f4f7ff;color:#1b3a6b">&#9787;</span>Fantasmino: chi è eliminato gira sul bordo del campo e ogni 10 secondi può lanciare una bomba verso l'interno con BOMBA (si può spegnere nel menu)</li>
+      <li><span class="sw" style="background:#ffd23f;color:#1b3a6b">&#9733;</span>Squadre: Stella contro Luna, un anello sotto i piedi dice di chi sei. Vince la squadra che resta in piedi; attenti, le bombe colpiscono anche i compagni</li>
       <li><span class="sw" style="background:#4a3b2c;color:#ffd23f">&#9660;</span>Scalette (labirinto a due piani): ci sali sopra e sbuchi sull'altro piano. Le bombe colpiscono solo il piano dove scoppiano</li>
       <li><span class="sw" style="background:#fffefa;color:#7aa6d6;box-shadow:inset 0 -4px 0 #e0dccb">&#8801;</span>Carta: brucia anche dietro una cassa e lascia passare la fiamma</li>
       <li><span class="sw" style="background:#b3ada3;color:#3d3a35;box-shadow:inset 0 -4px 0 #6f6a63">2</span>Pietra: alla prima bomba si crepa, alla seconda si rompe</li>
@@ -325,6 +327,12 @@ const isFull=()=>document.body.classList.contains('full');
 /* scenario isometrico: il campo è un rombo, la tela ha un'altra forma */
 const TW=64,TH=32,HB=19,ITOP=HB+26;
 /* labirinto: normale, maxi (più grande dello schermo) o su due piani collegati da scalette. Lo schermo mostra VW x VH caselle e segue il robot */
+let teamPick=false,ghostsOn=true,teams=false,teamMap={};try{teamPick=localStorage.getItem('botti-teams')==='1';ghostsOn=localStorage.getItem('botti-ghosts')!=='0'}catch(e){}
+/* squadre: i posti si alternano, Stella e Luna. Servono almeno 3 robot */
+function setTeams(on){const ids=players.map(p=>p.id).sort((a,b)=>a-b);teams=!!on&&ids.length>=3;teamMap={};ids.forEach((id,i)=>teamMap[id]=i%2)}
+const foe=(a,b)=>a!==b&&(!teams||teamMap[a.id]!==teamMap[b.id]);
+const oneSide=al=>al.length<=1||teams&&al.every(q=>teamMap[q.id]===teamMap[al[0].id]);
+const TEAMN=['Stella','Luna'],TEAMS=['\u2605','\u263E'],TEAMC=['#ffd23f','#ffffff'];
 let lay='normal',layPick='normal',VW=15,VH=13,camX=0,camY=0,focusId=-1,stairs=new Map();
 const myId=()=>mode==='net'&&net?Math.max(0,net.slot):0;
 const dims=()=>theme==='iso'?[(W+H)*TW/2,(W+H)*TH/2+ITOP+14]:[VW*T,VH*T];
@@ -366,7 +374,7 @@ function newRound(){
   /* 6 stone blocks: two bombs to break */
   for(let n=0;n<6&&cr.length;n++){const k=cr.splice((Math.random()*cr.length)|0,1)[0];g[k]=4;if(!hid[k]&&Math.random()<.5){hid[k]=rndPU()}}
   const ids=mode==='net'?net.ids:NP()===4?[0,1,2,3]:[0,1],SP=two?SP2:[[1,1,2],[W-2,H-2,0],[W-2,1,1],[1,H-2,0],[(W-1)/2,mode==='net'&&net.ids.includes(5)?1:tunY(),1],[(W-1)/2,H-2,0]];   /* in 5 Dado parte dal centro; in 6 Dado e Vite partono a metà dei lati lunghi */
-  players=ids.map(i=>mk(i,...SP[i]));
+  players=ids.map(i=>mk(i,...SP[i]));setTeams(teamPick);
   for(const p of players){p.cpu=mode==='cpu'?p.id===1:mode==='net'&&net.cpu.has(p.id);p.remote=mode==='net'&&p.id!==0&&!p.cpu}
   if(mode==='net'&&net)net.rd=(net.rd||0)+1;
   state='ready';readyT=1.6;focusId=-1;camSnap();hud();
@@ -474,7 +482,7 @@ function think(p){
   /* con lo scudo da pompiere le fiamme che si spengono prima della fine dello scudo non contano */
   const shD=D=>{if(p.sh>0)for(let k=0;k<N;k++)if(D[k]+.6<p.sh)D[k]=Infinity;return D};
   const fl=k=>flames.has(k)&&!(flames.get(k)+.1<p.sh);
-  const here=p.y*W+p.x,D=shD(danger()),step=1/(vel(p)||p.spd),en=players.find(q=>q!==p&&q.alive);
+  const here=p.y*W+p.x,D=shD(danger()),step=1/(vel(p)||p.spd),en=players.find(q=>foe(p,q)&&q.alive);
   const pass=(k,s)=>g[k]===0&&!bombAt(k)&&!fl(k)&&D[k]>(s+1)*step+.25;
   if(D[here]<Infinity){
     const r=bfs(here,pass);const best=r.q.find(k=>D[k]===Infinity);
@@ -558,7 +566,7 @@ function spiritStep(p,dt,want){const v=sVel();
 function spiritLand(p){const sd=sSide(p);if(sd<0||p.mv&&p.t>.2&&p.t<.8)return-1;const x=p.mv&&p.t>.5?p.tx:p.x,y=p.mv&&p.t>.5?p.ty:p.y,[dx,dy]=D4[sd];
   for(let i=3;;i++){const xx=x+dx*i,yy=y+dy*i;if(xx<=p.x0||xx>=p.x1||yy<=0||yy>=H-1)return-1;const k=yy*W+xx;if(g[k]===0&&!bombAt(k)&&!stairs.has(k)&&!fly.some(f=>f.k===k))return k}}
 function spiritThrow(p){if(p.sc>0)return;const k=spiritLand(p);if(k<0)return;const x=p.mv&&p.t>.5?p.tx:p.x,y=p.mv&&p.t>.5?p.ty:p.y;fly.push({sx:x,sy:y,k,t:0,o:p.id});p.sc=SCOOL;fx('throw')}
-function spiritAI(p){p.aiThrow=false;const tg=players.filter(q=>q.alive&&q.x>p.x0&&q.x<p.x1);if(!tg.length)return[];
+function spiritAI(p){p.aiThrow=false;const tg=players.filter(q=>q.alive&&foe(p,q)&&q.x>p.x0&&q.x<p.x1);if(!tg.length)return[];
   const sd=sSide(p);if(sd>=0&&p.sc<=0&&!p.mv&&tg.some(q=>{const dx=Math.abs(q.x-p.x),dy=Math.abs(q.y-p.y);return sd<2?dx===0&&dy>=3&&dy<=7:dy===0&&dx>=3&&dx<=7}))p.aiThrow=true;
   if(p.mv)return[];const goal=new Set();for(const q of tg){goal.add(q.x);goal.add((H-1)*W+q.x);goal.add(q.y*W+p.x0);goal.add(q.y*W+p.x1)}
   const st=p.y*W+p.x;if(goal.has(st))return[];const first=new Map([[st,-1]]),qu=[st];
@@ -620,7 +628,7 @@ function update(dt){
   for(const b of [...bombs]){b.t-=dt;if(b.t<=0&&bombs.includes(b))explode(b)}
   for(const p of players){
     if(!p.alive){p.die+=dt;
-      if(state==='play'){if(!p.spirit&&p.die>1.1)mkSpirit(p);
+      if(state==='play'){if(ghostsOn&&!p.spirit&&p.die>1.1)mkSpirit(p);
         if(p.spirit){p.sc=Math.max(0,p.sc-dt);
           if(p.remote){if(p.mv)p.t=Math.min(1,p.t+sVel()*dt)}else spiritStep(p,dt,p.cpu?spiritAI(p):humanDirs(p));
           if(bombReq[p.id]||p.cpu&&p.aiThrow)spiritThrow(p)}}
@@ -643,8 +651,8 @@ function update(dt){
     bombReq[p.id]=false;
     if(flames.has(tileOf(p))&&!(p.sh>0)&&!(p.inv>0)){if(p.heart>0){p.heart=0;p.inv=1.3;fx('heart')}else{p.alive=false;p.die=0;fx('die')}}   /* il cuore salva una volta */
   }
-  if(state==='play'){const al=players.filter(p=>p.alive);if(al.length<=1){state='end';endT=1.3}}
-  else if(state==='end'){endT-=dt;if(endT<=0){const al=players.filter(p=>p.alive),w=al.length===1?al[0].id:-1;record();
+  if(state==='play'){const al=players.filter(p=>p.alive);if(oneSide(al)){state='end';endT=1.3}}
+  else if(state==='end'){endT-=dt;if(endT<=0){const al=players.filter(p=>p.alive),w=al.length&&oneSide(al)?al[0].id:-1;record();
       if(rec.length>20){const n=al.length,d=rec.findIndex(fr=>fr.pl.filter(q=>q.alive).length===n),td=rec[Math.max(0,d)].t;   /* si rivede da poco prima dell'ultimo colpo */
         rec=rec.filter((fr,i)=>i===rec.length-1||fr.t>=td-1.1&&fr.t<=td+.9);
         {const dead=players.filter(q=>!q.alive).sort((a,b)=>a.die-b.die)[0];focusId=dead?dead.id:-1}   /* il replay inquadra chi è stato colpito per ultimo */
@@ -654,23 +662,23 @@ function update(dt){
 }
 function grab(p){const k=p.y*W+p.x,u=pu[k];if(!u)return;delete pu[k];
   if(u.t==='bomb')p.max=Math.min(8,p.max+1);else if(u.t==='fire')p.r=Math.min(10,p.r+1);else if(u.t==='shield')p.sh=5;else if(u.t==='pierce')p.pierce=true;else if(u.t==='skull')p.slow=4;
-  else if(u.t==='ice'){for(const q of players)if(q!==p&&q.alive)q.frz=2}
+  else if(u.t==='ice'){for(const q of players)if(foe(p,q)&&q.alive)q.frz=2}
   else if(u.t==='rc'){p.rc=true;p.mine=false}else if(u.t==='mine'){p.mine=true;p.rc=false}else if(u.t==='kick')p.kick=true;else if(u.t==='skate')p.skate=8;else if(u.t==='heart')p.heart=1;
-  else if(u.t==='smoke'){for(const q of players)if(q!==p&&q.alive)q.fog=6;fx('smoke');hud();return}
+  else if(u.t==='smoke'){for(const q of players)if(foe(p,q)&&q.alive)q.fog=6;fx('smoke');hud();return}
   else if(u.t==='scene'){const o=Object.keys(THEMES).filter(t=>t!==theme);setTheme(o[(Math.random()*o.length)|0]);fx('scene');return}
   else if(u.t==='trowel')p.trow=true;else if(u.t==='gas')p.gasM=true;
   else if(u.t==='magnet'){p.mag=10;p.magT=0}else if(u.t==='ghost')p.gh=5;
-  else if(u.t==='swap'){const o=players.filter(q=>q!==p&&q.alive),q=o[(Math.random()*o.length)|0];if(q){const a=tileOf(p),b=tileOf(q);teleport(p,b);teleport(q,a);fx('swap',a,b);hud();return}}
+  else if(u.t==='swap'){const o=players.filter(q=>foe(p,q)&&q.alive),q=o[(Math.random()*o.length)|0];if(q){const a=tileOf(p),b=tileOf(q);teleport(p,b);teleport(q,a);fx('swap',a,b);hud();return}}
   else{p.spd=Math.min(6.4,p.spd+.55);p.lvS++}
   fx(u.t==='shield'?'shield':u.t==='ice'?'ice':u.t==='skull'?'skull':u.t==='heart'?'heart':'grab');hud()}
 
 /* ---------- flow ---------- */
 const NAMES=()=>{const n=['Scintilla',mode==='cpu'?'Bullone (CPU)':'Bullone','Molla','Rondella','Dado','Vite'];
-  if(mode==='net'&&net){for(const i of net.cpu||[])n[i]+=' (CPU)';if(net.role==='client'&&net.slot>=0)n[net.slot]+=' (tu)';else if(net.role==='host')n[0]+=' (tu)'}return n};
-const tally=()=>{const nm=NAMES();return players.map(p=>nm[p.id]+' '+score[p.id]).join(' · ')};
+  if(mode==='net'&&net){for(const i of net.cpu||[])n[i]+=' (CPU)';if(net.role==='client'&&net.slot>=0)n[net.slot]+=' (tu)';else if(net.role==='host')n[0]+=' (tu)'}if(teams)for(let i=0;i<6;i++)if(i in teamMap)n[i]=TEAMS[teamMap[i]]+' '+n[i];return n};
+const tally=()=>{if(teams)return[0,1].map(t=>{const p=players.find(q=>teamMap[q.id]===t);return'Squadra '+TEAMN[t]+' '+(p?score[p.id]:0)}).join(' · ');const nm=NAMES();return players.map(p=>nm[p.id]+' '+score[p.id]).join(' · ')};
 function roundOver(w){
-  state='over';if(w>=0)score[w]++;hud();
-  const nm=NAMES();
+  state='over';if(w>=0){if(teams){for(const p of players)if(teamMap[p.id]===teamMap[w])score[p.id]++}else score[w]++}hud();
+  const nm=NAMES();if(teams&&w>=0)nm[w]='Squadra '+TEAMN[teamMap[w]]+' '+TEAMS[teamMap[w]];
   if(w>=0&&score[w]>=target){
     showOv(nm[w]+' vince!',`Partita finita. ${tally()}.`,[['Rivincita',()=>{score=[0,0,0,0,0,0];newRound()}],['Menu',menu]]);
     fx('win');
@@ -679,7 +687,7 @@ function roundOver(w){
 function showOv(t,p,btns){$('ovt').textContent=t;$('ovp').textContent=p;const b=$('ovb');b.innerHTML='';
   btns.forEach(([l,f],i)=>{const e=document.createElement('button');e.textContent=l;if(!i)e.className='go';e.onclick=()=>{audio();$('ov2').hidden=true;f()};b.appendChild(e)});
   $('ov2').hidden=false;b.firstChild.focus()}
-function menu(){objUI($('objs'));layUI();netClose();const bc=document.body.classList;bc.remove('full','net','client');lockZoom(false);mode=menuMode;try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}fit();state='menu';$('ov2').hidden=true;$('ov').hidden=false;$('start').focus()}
+function menu(){objUI($('objs'));xoUI($('xo'));layUI();netClose();const bc=document.body.classList;bc.remove('full','net','client');lockZoom(false);mode=menuMode;try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}fit();state='menu';$('ov2').hidden=true;$('ov').hidden=false;$('start').focus()}
 function pause(){if(net&&net.role==='client')return;if(state==='play'||state==='ready'){const prev=state;state='pause';showOv('Pausa','Il gioco è fermo.',[['Riprendi',()=>{state=prev}],['Menu',menu]])}}
 function hud(){
   const nm=NAMES();$('nm1').textContent=nm[1];
@@ -981,6 +989,7 @@ function drawP(p){
   const iso=theme==='iso',[sx,sy]=D4[p.dir];let dx=sx*cr+sy*sr,dy=-sx*sr+sy*cr;if(iso){dx=Math.sign(sx-sy);dy=Math.sign(sx+sy)}
   const sick=p.alive&&p.gas>0?Math.min(1,1.08-p.gas/30):0,mixC=(a,b,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-f)+parseInt(b.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');
   const s=p.alive?1:Math.max(0,1-p.die),col=mixC(COL[p.id],'#b9c832',sick*.85),dk=mixC(DARK[p.id],'#5d6a10',sick*.85);   /* avvelenato: diventa giallo-verde malato, diverso dal verde di Molla */
+  if(teams&&p.alive&&!iso){cx.lineWidth=T*.11;cx.strokeStyle='#0f2a5299';cx.beginPath();cx.ellipse(c0,(fy+.5)*T+T*.3,T*.42,T*.2,0,0,7);cx.stroke();cx.lineWidth=T*.06;cx.strokeStyle=TEAMC[teamMap[p.id]];cx.stroke()}
   cx.save();if(iso){const[ix,iy]=IP(fx,fy);cx.translate(ix,iy-T*.34)}else cx.translate(c0,(fy+.5)*T);cx.rotate(rot);cx.translate(0,-T*.05-b);cx.scale(s,s);if(sick)cx.rotate(Math.sin(anim*(2+sick*3))*.16*sick);if(p.alive&&p.gh>0)cx.globalAlpha=p.gh>1||Math.sin(anim*26)>0?.5:.85;
   
   const fo=p.mv?Math.sin(p.step*Math.PI*2)*T*.06:0;
@@ -1095,6 +1104,12 @@ function objUI(el){const all=Object.keys(SPEC),n=specOn.size,custom=n>0&&n<all.l
     else if(b.dataset.k){specOn.has(b.dataset.k)?specOn.delete(b.dataset.k):specOn.add(b.dataset.k)}
     try{localStorage.setItem('botti-spec-off',JSON.stringify(all.filter(k=>!specOn.has(k))))}catch(_){}
     objUI(el)}}
+/* squadre e fantasmini */
+function xoUI(el){el.innerHTML=`<span class="lbl">Squadre (in 4 giocatori o in rete, da 3 robot in su)</span><div class="seg"><button data-t="0" aria-pressed="${!teamPick}">Tutti contro tutti</button><button data-t="1" aria-pressed="${teamPick}">A squadre</button></div>
+<span class="lbl">Fantasmini (chi è eliminato tira bombe dal bordo)</span><div class="seg"><button data-g="1" aria-pressed="${ghostsOn}">Sì</button><button data-g="0" aria-pressed="${!ghostsOn}">No</button></div>`;
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t)teamPick=b.dataset.t==='1';else if(b.dataset.g)ghostsOn=b.dataset.g==='1';
+    try{localStorage.setItem('botti-teams',teamPick?'1':'0');localStorage.setItem('botti-ghosts',ghostsOn?'1':'0')}catch(_){}xoUI(el)}}
+xoUI($('xo'));
 objUI($('objs'));
 for(const n of[2,3,5])$('t-'+n).onclick=()=>{target=n;pick('tgts','t-'+n)};
 $('start').onclick=()=>{audio();
@@ -1183,10 +1198,11 @@ function hostLobby(){if(!net||net.started)return;const ids=lobbyIds(),total=net.
    <span class="lbl">Labirinto</span>
    <div class="seg" id="nlay">${[['normal','Normale'],['maxi','Maxi'],['two','Due piani']].map(([k,n])=>`<button data-l="${k}" aria-pressed="${layPick===k}">${n}</button>`).join('')}</div>
    <span class="lbl">Oggetti speciali</span><div class="objs" id="nobj"></div>
+   <div id="nxo" style="display:contents"></div>
    <label class="chk"><input type="checkbox" id="nfill" ${net.fill?'checked':''}> Posti liberi al computer</label>
    <p class="nst" id="nst" role="status">${ids.length<2?'In attesa che qualcuno entri...':'Pronti! Si gioca al meglio di '+target+' round.'}</p>
    <div class="seg"><button class="go" id="nstart" ${total<2?'disabled':''}>Inizia</button><button id="ncancel">Annulla</button></div>`);
-  objUI($('nobj'));$('nlay').onclick=e=>{const b=e.target.closest('button');if(b){layPick=b.dataset.l;layUI();hostLobby()}};
+  objUI($('nobj'));xoUI($('nxo'));$('nlay').onclick=e=>{const b=e.target.closest('button');if(b){layPick=b.dataset.l;layUI();hostLobby()}};
   $('nfill').onchange=e=>{net.fill=e.target.checked;hostLobby()};
   $('nth').onclick=e=>{const b=e.target.closest('button');if(b){setTheme(b.dataset.th);hostLobby()}};
   $('nstart').onclick=()=>{audio();hostStart()};
@@ -1201,7 +1217,7 @@ function hostStart(){const humans=lobbyIds();net.ids=net.fill?ALL.filter(i=>i<4|
   lay=layPick;score=[0,0,0,0,0,0];newRound();cast({t:'start'});cast(snap())}
 function snap(){const ov=$('ov2').hidden?null:[$('ovt').textContent,$('ovp').textContent].map(x=>x.replace(/ \(tu\)/g,''));
   const gs=g.join(''),gch=gs!==net.gs;net.gs=gs;
-  return{t:'s',q:++net.sq,rd:net.rd,th:theme,lay,vw:VW,vh:VH,fc:state==='replay'?focusId:-1,W,H,g:gch?gs:undefined,pl:players.map(p=>[p.id,p.x,p.y,p.tx,p.ty,+p.t.toFixed(3),p.mv?1:0,p.dir,p.alive?1:0,+p.die.toFixed(2),+p.step.toFixed(2),p.max,p.r,p.lvS,p.spd,+p.sh.toFixed(2),+p.slow.toFixed(2),+p.frz.toFixed(2),p.pierce?1:0,p.rc?1:0,p.kick?1:0,+p.skate.toFixed(2),p.heart,+p.mag.toFixed(2),+p.gh.toFixed(2),p.mine?1:0,+p.inv.toFixed(2),p.tp,+p.gas.toFixed(2),p.gasM?1:0,p.trow?1:0,+p.fog.toFixed(2),p.spirit?1:0,+p.sc.toFixed(2),p.x0,p.x1]),
+  return{t:'s',q:++net.sq,rd:net.rd,tm:teams?1:0,th:theme,lay,vw:VW,vh:VH,fc:state==='replay'?focusId:-1,W,H,g:gch?gs:undefined,pl:players.map(p=>[p.id,p.x,p.y,p.tx,p.ty,+p.t.toFixed(3),p.mv?1:0,p.dir,p.alive?1:0,+p.die.toFixed(2),+p.step.toFixed(2),p.max,p.r,p.lvS,p.spd,+p.sh.toFixed(2),+p.slow.toFixed(2),+p.frz.toFixed(2),p.pierce?1:0,p.rc?1:0,p.kick?1:0,+p.skate.toFixed(2),p.heart,+p.mag.toFixed(2),+p.gh.toFixed(2),p.mine?1:0,+p.inv.toFixed(2),p.tp,+p.gas.toFixed(2),p.gasM?1:0,p.trow?1:0,+p.fog.toFixed(2),p.spirit?1:0,+p.sc.toFixed(2),p.x0,p.x1]),
     b:bombs.map(b=>[b.k,+b.t.toFixed(2),b.o,b.pc?1:0,b.rc?1:0,b.kd,+b.kt.toFixed(2)]),mi:mines.map(m=>[m.k,m.o,+m.a.toFixed(2),m.gas?1:0]),fl:fly.map(f=>[f.sx,f.sy,f.k,+f.t.toFixed(2),f.o]),f:[...flames].map(([k,v])=>[k,+v.toFixed(2)]),pu:Object.entries(pu).map(([k,u])=>[+k,u.t]),
     c:+clock.toFixed(1),st:state,rt:+readyT.toFixed(2),tg:target,sc:score,cpu:[...net.cpu],ev:net.ev.splice(0),ov}}
 /* client */
@@ -1242,6 +1258,7 @@ function applySnap(s){const w=num(s.W)|0,h=num(s.H)|0,q=num(s.q);if(w<5||h<5||w>
     if(id===net.slot&&keep&&(o.alive&&al||o.spirit&&spi&&!al&&!o.alive)&&o.tp===tp){Object.assign(o,stats);return o}   /* il mio robot lo muovo io: nessun ritardo */
     if(o.alive&&!al)o.ox=o.oy=0;
     Object.assign(o,stats);netSet(o,pos);return o});
+  if(!!s.tm!==teams||players.length!==Object.keys(teamMap).length){setTeams(!!s.tm);net.hudN=-1}
   bombs=(s.b||[]).map(a=>{const k=num(a[0])|0;const kd=a[5]>=0&&a[5]<4?num(a[5])|0:-1;return{k,x:k%W,y:(k/W)|0,t:num(a[1]),o:num(a[2]),pc:!!a[3],rc:!!a[4],kd,kt:Math.min(1,Math.max(0,num(a[6])))}});
   fly=(s.fl||[]).filter(Array.isArray).map(a=>({sx:num(a[0]),sy:num(a[1]),k:num(a[2])|0,t:num(a[3]),o:num(a[4])}));
   mines=(s.mi||[]).filter(Array.isArray).map(a=>({k:num(a[0])|0,o:num(a[1]),a:num(a[2]),gas:!!a[3]}));

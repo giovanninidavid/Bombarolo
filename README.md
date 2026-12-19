@@ -60,6 +60,12 @@ Nel menu, alla voce **Labirinto**, si sceglie la forma del campo. Maxi e Due pia
 
 Chi viene eliminato non resta a guardare: dopo un attimo diventa un fantasmino che gira sul bordo del campo, sopra il muro esterno. Si muove con i soliti comandi e ogni 10 secondi può lanciare una bomba verso l'interno con BOMBA: la bomba vola sopra muri e casse e cade sulla prima casella libera a partire da tre caselle di distanza, lungo la riga o la colonna davanti a lui. Un'ombra rossa avvisa dove cadrà. Il fantasmino non può essere colpito e non torna in vita; la sua bomba ha sempre fiammata corta. Negli angoli non può lanciare. Nel labirinto a due piani resta sul bordo del piano dove è stato eliminato.
 
+## Squadre
+
+Nel menu (e nella sala d'attesa della partita in rete) si può scegliere "A squadre": Stella ★ contro Luna ☾. Vale in 4 giocatori sullo stesso schermo e in rete da 3 robot in su; i posti si alternano (Scintilla, Molla e Dado sono Stella; Bullone, Rondella e Vite sono Luna). Un anello sotto i piedi, giallo o bianco, dice di che squadra è ogni robot. Vince il round la squadra che resta in piedi e il punto va a tutta la squadra. Ghiaccio, fumogeno e scambio colpiscono solo gli avversari, ma le bombe fanno male anche ai compagni.
+
+I fantasmini si possono accendere o spegnere dal menu.
+
 ## Replay
 
 Alla fine di ogni round il colpo decisivo viene rimostrato al rallentatore, con la scritta REPLAY. Per saltarlo basta premere BOMBA.
