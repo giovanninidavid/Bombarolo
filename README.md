@@ -56,6 +56,10 @@ Nel menu, alla voce **Labirinto**, si sceglie la forma del campo. Maxi e Due pia
 - **Maxi**: il campo è grande circa il doppio e lo schermo segue il tuo robot. In alto a destra c'è una piccola mappa con i puntini di tutti i giocatori.
 - **Due piani**: due labirinti, uno sopra e uno sotto, collegati da tre scalette. Salendo su una scaletta si sbuca sull'altro piano. Ognuno vede solo il piano dove si trova e le bombe colpiscono solo quel piano. Sulle scalette non si possono piazzare bombe. Il passaggio segreto collega il lato sinistro del piano di sopra con il lato destro del piano di sotto.
 
+## Fantasmini
+
+Chi viene eliminato non resta a guardare: dopo un attimo diventa un fantasmino che gira sul bordo del campo, sopra il muro esterno. Si muove con i soliti comandi e ogni 10 secondi può lanciare una bomba verso l'interno con BOMBA: la bomba vola sopra muri e casse e cade sulla prima casella libera a partire da tre caselle di distanza, lungo la riga o la colonna davanti a lui. Un'ombra rossa avvisa dove cadrà. Il fantasmino non può essere colpito e non torna in vita; la sua bomba ha sempre fiammata corta. Negli angoli non può lanciare. Nel labirinto a due piani resta sul bordo del piano dove è stato eliminato.
+
 ## Replay
 
 Alla fine di ogni round il colpo decisivo viene rimostrato al rallentatore, con la scritta REPLAY. Per saltarlo basta premere BOMBA.
