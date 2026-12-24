@@ -178,6 +178,8 @@ body.full.cpu:not(.iso) .pad{transform:none;padding:4px 4px max(6px,env(safe-are
 @media(orientation:landscape){body.full.cpu:not(.iso) .pad{flex-direction:column;justify-content:flex-end}body.full.cpu:not(.iso) #padL .dp{align-self:flex-start}body.full.cpu:not(.iso) #padR .bb{align-self:flex-end}}
 @media(orientation:landscape) and (min-height:500px){body.full.cpu:not(.iso) .pad{padding-bottom:14vh}}
 @media(orientation:portrait){body.full.cpu:not(.iso) .pad{align-items:flex-end}body.full.cpu:not(.iso) #padL{justify-content:flex-start}body.full.cpu:not(.iso) #padR{justify-content:flex-end}}
+/* tablet: la leva un mezzo centimetro più verso il centro */
+@media(min-width:700px) and (min-height:500px){body.full.cpu:not(.iso) #padL .dp{margin-left:.5cm}}
 </style>
 </head>
 <body>
