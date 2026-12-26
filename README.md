@@ -78,7 +78,7 @@ A metà campo c'è un'uscita viola su ogni lato. Esci da una parte e rientri dal
 
 Ognuno gioca sul proprio telefono o tablet, fino a 6 giocatori. Il quinto è Dado (arancione) e il sesto è Vite (verde acqua).
 
-Nel menu si sceglie anche lo scenario: **Classico**, **Pasticceria** (biscotti, cioccolato, zucchero filato, e lo scoppio è uno schizzo di panna) oppure **Isola dei pirati** (sabbia, rocce, barili, mappe del tesoro e forzieri).
+Nel menu si sceglie anche lo scenario: **Classico**, **Pasticceria** (biscotti, cioccolato, zucchero filato, e lo scoppio è uno schizzo di panna) **Isola dei pirati** (sabbia, rocce, barili, mappe del tesoro e forzieri) oppure **Natale** (neve, camini innevati, pacchi regalo, pupazzi di neve, blocchi di ghiaccio, fiocchi che scendono e scoppi di neve e stelline).
 
 1. Aprite tutti il gioco dall'indirizzo GitHub Pages, collegati allo stesso Wi-Fi.
 2. Su un dispositivo premete **Gioca in rete → Crea partita**: compare un codice, per esempio `TIGRE42`. Chi crea la partita è Scintilla.
