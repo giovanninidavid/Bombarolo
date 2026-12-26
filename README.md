@@ -62,7 +62,7 @@ Chi viene eliminato non resta a guardare: dopo un attimo diventa un fantasmino c
 
 ## Schermo TV
 
-In "Gioca in rete" c'è il pulsante "Schermo TV": il dispositivo che lo preme (il browser della TV, oppure un computer o un tablet collegato alla TV) non gioca, mostra il codice e poi tutto il campo in grande. Tablet e telefoni entrano con il codice come sempre e fanno da comando; uno dei giocatori preme "Inizia" e, a fine round, "Prossimo round" dal proprio dispositivo. Fino a 5 giocatori. Con Maxi e Due piani la TV mostra tutto il labirinto intero.
+La partita in rete si può guardare sulla TV di casa. Un tablet o telefono crea la partita come sempre ("Crea partita"); sul browser della TV (o su un computer o tablet collegato alla TV) si sceglie "Gioca in rete", poi "Schermo TV" e si inserisce lo stesso codice. La TV non gioca e non fa calcoli: mostra tutto il campo in grande, e con Maxi e Due piani tutto il labirinto intero. Può collegarsi anche a partita già iniziata.
 
 ## Squadre
 
