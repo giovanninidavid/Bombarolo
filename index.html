@@ -767,7 +767,7 @@ function snowCap(px,py){cx.fillStyle='#ffffff';cx.beginPath();cx.moveTo(px+T*.02
 function xmasBlock(px,py,c,x,y){
   if(c===1){block(px,py,'#c9564a','#8a2f28',null);cx.strokeStyle='#8a2f2899';cx.lineWidth=T*.025;cx.beginPath();for(const b of[.22,.42,.62]){cx.moveTo(px+T*.06,py+b*T);cx.lineTo(px+T*.94,py+b*T)}
     for(const[a,b]of[[.5,.04],[.28,.22],[.72,.22],[.5,.42],[.28,.62],[.72,.62]]){cx.moveTo(px+a*T,py+b*T);cx.lineTo(px+a*T,py+(b+.2)*T)}cx.stroke();snowCap(px,py)}
-  else if(c===2){const P=[['#e0453f','#ffd23f','#9c2622'],['#2f9a4f','#ffffff','#1c6a33'],['#3b7fd9','#ffd23f','#234f94'],['#b05cc9','#ffffff','#743a88']][(hash(x*7+y*13)*4)|0];
+  else if(c===2){const P=['#e0453f','#ffd23f','#9c2622'];
     block(px,py,P[0],P[2],null);
     cx.fillStyle=P[1];cx.fillRect(px+T*.43,py-T*.04,T*.14,T*.98);cx.fillRect(px+T*.04,py+T*.24,T*.92,T*.12);
     cx.beginPath();cx.ellipse(px+T*.36,py-T*.04,T*.15,T*.09,-.5,0,7);cx.ellipse(px+T*.64,py-T*.04,T*.15,T*.09,.5,0,7);cx.fill();cx.fillStyle=P[0];cx.beginPath();cx.arc(px+T*.5,py,T*.05,0,7);cx.fill()}
