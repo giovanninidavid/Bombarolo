@@ -181,6 +181,8 @@ body.full.cpu:not(.iso) .pad{transform:none;padding:4px 4px max(6px,env(safe-are
 @media(orientation:portrait){body.full.cpu:not(.iso) .pad{align-items:flex-end}body.full.cpu:not(.iso) #padL{justify-content:flex-start}body.full.cpu:not(.iso) #padR{justify-content:flex-end}}
 /* tablet: la leva un mezzo centimetro più verso il centro */
 @media(min-width:700px) and (min-height:500px){body.full.cpu:not(.iso) #padL .dp{margin-left:.5cm}}
+/* schermo TV: niente comandi, solo il campo */
+body.tv .pad{display:none!important}body.tv .pz{display:none!important}
 </style>
 </head>
 <body>
@@ -345,11 +347,12 @@ const foe=(a,b)=>a!==b&&(!teams||teamMap[a.id]!==teamMap[b.id]);
 const oneSide=al=>al.length<=1||teams&&al.every(q=>teamMap[q.id]===teamMap[al[0].id]);
 const TEAMN=['Stella','Luna'],TEAMS=['\u2605','\u263E'],TEAMC=['#ffd23f','#ffffff'];
 let lay='normal',layPick='normal',VW=15,VH=13,camX=0,camY=0,focusId=-1,stairs=new Map();
-const myId=()=>mode==='net'&&net?Math.max(0,net.slot):0;
-const dims=()=>theme==='iso'?[(W+H)*TW/2,(W+H)*TH/2+ITOP+14]:[VW*T,VH*T];
+const tvAll=()=>!!(net&&net.tv&&net.role==='host');
+const myId=()=>mode==='net'&&net?(net.tv?net.slot:Math.max(0,net.slot)):0;
+const dims=()=>theme==='iso'?[(W+H)*TW/2,(W+H)*TH/2+ITOP+14]:tvAll()?[W*T,H*T]:[VW*T,VH*T];
 function buildStairs(){stairs=new Map();if(lay!=='two')return;const odd=v=>v%2?v:v-1;
   for(const[x,y]of[[odd((VW-1)/2),odd((VH-1)/2)],[VW-4,3],[3,VH-4]]){const a=y*W+x,b=a+VW-1;stairs.set(a,b);stairs.set(b,a)}}
-function camTarget(){if(lay==='normal'||!players||!players.length)return[0,0];
+function camTarget(){if(lay==='normal'||tvAll()||!players||!players.length)return[0,0];
   const me=(state==='replay'&&players.find(q=>q.id===focusId))||players.find(q=>q.id===myId()&&(q.alive||q.spirit))||players.find(q=>q.alive)||players[0];
   const fx=me.x+(me.tx-me.x)*(me.mv?me.t:0)+(me.ox||0),fy=me.y+(me.ty-me.y)*(me.mv?me.t:0)+(me.oy||0);
   if(lay==='two')return[(me.spirit&&!me.alive?me.x0>0:(me.mv&&me.t>.5?me.tx:me.x)>=VW-1)?(VW-1)*T:0,0];
@@ -359,7 +362,7 @@ const IP=(x,y)=>[H*TW/2+(x-y)*TW/2,ITOP+TH/2+(x+y)*TH/2];
 function fit(){const sc=$('screen');if(!isFull()){sc.style.width=sc.style.height='';return}
   const st=$('stage'),[cw,ch]=dims(),t=Math.min(st.clientWidth/cw,st.clientHeight/ch);sc.style.width=Math.floor(t*cw)+'px';sc.style.height=Math.floor(t*ch)+'px'}
 function pickGrid(){let w=15,h=13;
-  if(isFull()&&theme!=='iso'){const st=$('stage'),sw=st.clientWidth,sh=Math.max(1,st.clientHeight);let bs=-9;
+  if(isFull()&&theme!=='iso'){const st=$('stage'),sw=st.clientWidth/(tvAll()&&lay==='two'?2:1),sh=Math.max(1,st.clientHeight);let bs=-9;
     for(let a=11;a<=25;a+=2)for(let c=11;c<=25;c+=2){const t=Math.min(sw/a,sh/c),sc=t*t*a*c/(sw*sh)-Math.abs(a*c-195)/195*.15;if(sc>bs){bs=sc;w=a;h=c}}}
   setGrid(w,h)}
 function setGrid(w,h){VW=w;VH=h;const big=v=>Math.round(v*1.5)|1;W=lay==='two'?2*w-1:lay==='maxi'?big(w):w;H=lay==='maxi'?big(h):h;N=W*H;buildStairs();const[cw,ch]=dims();cv.width=cw;cv.height=ch;noise=new Float32Array(N);noiseT=0;$('screen').style.aspectRatio=cw+'/'+ch;fit()}
@@ -610,7 +613,7 @@ function replayTick(dt){rp.age+=dt;rp.t+=dt*.5;
   showFrame(rec[rp.i]);
   if(rp.i>=rec.length-1){const w=rp.w;rp=null;rec=[];focusId=-1;roundOver(w)}}
 /* fumogeno: nebbia solo sullo schermo di chi l'ha subita: arriva in 2 secondi, per 2 non si vede niente, in 2 si dirada */
-function fogDraw(){if(state==='replay'||!players||!(mode==='net'||mode==='cpu'))return;const me=players.find(q=>q.id===(mode==='net'&&net?Math.max(0,net.slot):0));if(!me||!(me.fog>0)||!me.alive)return;
+function fogDraw(){if(tvAll()||state==='replay'||!players||!(mode==='net'||mode==='cpu'))return;const me=players.find(q=>q.id===(mode==='net'&&net?Math.max(0,net.slot):0));if(!me||!(me.fog>0)||!me.alive)return;
   const e=6-me.fog,a=Math.max(0,Math.min(1,e/2,me.fog/2)),u=theme==='iso'?TH*1.6:T;
   cx.save();cx.setTransform(1,0,0,1,0,0);cx.fillStyle=`rgba(222,228,234,${a*a*(3-2*a)})`;cx.fillRect(0,0,cv.width,cv.height);
   for(let i=0;i<26;i++){const bx=((i*197.3+anim*(14+i%5*6))%(cv.width+240))-120,by=(i*83.7)%cv.height+Math.sin(anim*.8+i)*14,br=u*(1.3+(i%4)*.5);
@@ -685,7 +688,7 @@ function grab(p){const k=p.y*W+p.x,u=pu[k];if(!u)return;delete pu[k];
 
 /* ---------- flow ---------- */
 const NAMES=()=>{const n=['Scintilla',mode==='cpu'?'Bullone (CPU)':'Bullone','Molla','Rondella','Dado','Vite'];
-  if(mode==='net'&&net){for(const i of net.cpu||[])n[i]+=' (CPU)';if(net.role==='client'&&net.slot>=0)n[net.slot]+=' (tu)';else if(net.role==='host')n[0]+=' (tu)'}if(teams)for(let i=0;i<6;i++)if(i in teamMap)n[i]=TEAMS[teamMap[i]]+' '+n[i];return n};
+  if(mode==='net'&&net){for(const i of net.cpu||[])n[i]+=' (CPU)';if(net.role==='client'&&net.slot>=0)n[net.slot]+=' (tu)';else if(net.role==='host'&&!net.tv)n[0]+=' (tu)'}if(teams)for(let i=0;i<6;i++)if(i in teamMap)n[i]=TEAMS[teamMap[i]]+' '+n[i];return n};
 const tally=()=>{if(teams)return[0,1].map(t=>{const p=players.find(q=>teamMap[q.id]===t);return'Squadra '+TEAMN[t]+' '+(p?score[p.id]:0)}).join(' · ');const nm=NAMES();return players.map(p=>nm[p.id]+' '+score[p.id]).join(' · ')};
 function roundOver(w){
   state='over';if(w>=0){if(teams){for(const p of players)if(teamMap[p.id]===teamMap[w])score[p.id]++}else score[w]++}hud();
@@ -698,11 +701,11 @@ function roundOver(w){
 function showOv(t,p,btns){$('ovt').textContent=t;$('ovp').textContent=p;const b=$('ovb');b.innerHTML='';
   btns.forEach(([l,f],i)=>{const e=document.createElement('button');e.textContent=l;if(!i)e.className='go';e.onclick=()=>{audio();$('ov2').hidden=true;f()};b.appendChild(e)});
   $('ov2').hidden=false;b.firstChild.focus()}
-function menu(){objUI($('objs'));xoUI($('xo'));layUI();netClose();const bc=document.body.classList;bc.remove('full','net','client');lockZoom(false);mode=menuMode;try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}fit();state='menu';$('ov2').hidden=true;$('ov').hidden=false;$('start').focus()}
+function menu(){objUI($('objs'));xoUI($('xo'));layUI();netClose();const bc=document.body.classList;bc.remove('full','net','client','tv');lockZoom(false);mode=menuMode;try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}fit();state='menu';$('ov2').hidden=true;$('ov').hidden=false;$('start').focus()}
 function pause(){if(net&&net.role==='client')return;if(state==='play'||state==='ready'){const prev=state;state='pause';showOv('Pausa','Il gioco è fermo.',[['Riprendi',()=>{state=prev}],['Menu',menu]])}}
 function hud(){
   const nm=NAMES();$('nm1').textContent=nm[1];
-  const inNet=mode==='net'&&players;document.body.classList.toggle('hud4',mode==='4p'||!!(inNet&&players.length>2));document.body.classList.toggle('hud5',!!(inNet&&players.some(q=>q.id>=4)));document.body.classList.toggle('hud6',!!(inNet&&players.some(q=>q.id===5)));
+  const inNet=mode==='net'&&players;document.body.classList.toggle('hud4',mode==='4p'||!!(inNet&&(players.length>2||players.some(q=>q.id>1))));document.body.classList.toggle('hud5',!!(inNet&&players.some(q=>q.id>=4)));document.body.classList.toggle('hud6',!!(inNet&&players.some(q=>q.id===5)));
   for(let i=0;i<6;i++){$('pip'+i).innerHTML=Array.from({length:target},(_,j)=>`<i class="${j<score[i]?'on':''}"></i>`).join('');
     const p=players&&players.find(q=>q.id===i),el=document.querySelector('.pl.p'+(i+1));el.style.visibility=inNet&&!p?'hidden':'';
     el.querySelector('.nm').textContent=nm[i];$('st'+i).textContent=p?`Bombe ${p.max} · Fiamma ${p.r} · Vel ${p.lvS+1}${p.sh>0?' · Scudo '+Math.ceil(p.sh):''}${p.pierce?' · Perforante':''}${p.slow>0?' · Lento '+Math.ceil(p.slow):''}${p.frz>0?' · Ghiaccio':''}${p.heart>0?' · ♥':''}${p.rc?' · Telecomando':''}${p.mine?' · Mina':''}${p.kick?' · Calcio':''}${p.skate>0?' · Pattini '+Math.ceil(p.skate):''}${p.mag>0?' · Calamita '+Math.ceil(p.mag):''}${p.gh>0?' · Fantasma '+Math.ceil(p.gh):''}${p.spirit&&!p.alive?' · FANTASMINO':''}${p.fog>0?' · Nebbia':''}${p.trow?' · Cazzuola':''}${p.gasM?' · Mina gas':''}${p.gas>0?' · AVVELENATO '+Math.ceil(p.gas):''}`:''}
@@ -943,7 +946,7 @@ function draw(){
   if(theme==='iso'){cx.fillStyle='#bfe3f2';cx.fillRect(0,0,cv.width,cv.height)}
   if(shake>0)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   if(theme==='iso'){drawIso();cx.restore();return}
-  const cmx=lay==='normal'?0:Math.round(camX),cmy=lay==='normal'?0:Math.round(camY),vx0=Math.max(0,Math.floor(cmx/T)-1),vx1=Math.min(W,Math.ceil((cmx+VW*T)/T)+1);
+  const cmx=lay==='normal'||tvAll()?0:Math.round(camX),cmy=lay==='normal'||tvAll()?0:Math.round(camY),vx0=Math.max(0,Math.floor(cmx/T)-1),vx1=Math.min(W,Math.ceil((cmx+(tvAll()?W:VW)*T)/T)+1);
   cx.translate(-cmx,-cmy);
   cx.drawImage(floor(),0,0);
   for(const k of stairs.keys()){const x=k%W,y=(k/W)|0,px=x*T,py=y*T,down=x<VW-1,bob=Math.sin(anim*5)*T*.04;   /* scalette: di sopra scendono, di sotto salgono */
@@ -998,10 +1001,10 @@ function draw(){
   drawFly();
   drawParts();
   cx.translate(cmx,cmy);
-  if(lay==='maxi'&&players){const mw=cv.width*.2,mh=mw*H/W,mx=cv.width-mw-T*.2,my=T*.2,q=mw/(W*T);   /* mappa piccola: dove sono tutti e cosa inquadra lo schermo */
+  if(lay==='maxi'&&players&&!tvAll()){const mw=cv.width*.2,mh=mw*H/W,mx=cv.width-mw-T*.2,my=T*.2,q=mw/(W*T);   /* mappa piccola: dove sono tutti e cosa inquadra lo schermo */
     cx.fillStyle='rgba(15,42,82,.72)';rr(mx-3,my-3,mw+6,mh+6,6);cx.fill();cx.strokeStyle='#ffffffcc';cx.lineWidth=2;cx.strokeRect(mx+cmx*q,my+cmy*q,VW*T*q,VH*T*q);
     for(const p of players)if(p.alive){cx.fillStyle=COL[p.id];cx.beginPath();cx.arc(mx+(p.x+(p.tx-p.x)*(p.mv?p.t:0)+.5)*T*q,my+(p.y+(p.ty-p.y)*(p.mv?p.t:0)+.5)*T*q,p.id===myId()?5:3.5,0,7);cx.fill();if(p.id===myId()){cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.stroke()}}}
-  if(lay==='two'&&players&&state!=='menu'){const up=cmx<(VW-1)*T/2,t2=up?'Piano di sopra':'Piano di sotto';cx.font=`700 ${T*.42}px Fredoka,Rubik,sans-serif`;cx.textAlign='right';cx.textBaseline='top';cx.lineWidth=T*.1;cx.strokeStyle='#0f2a52';cx.lineJoin='round';cx.strokeText(t2,cv.width-T*.25,T*.18);cx.fillStyle='#ffd23f';cx.fillText(t2,cv.width-T*.25,T*.18)}
+  if(lay==='two'&&players&&state!=='menu'&&!tvAll()){const up=cmx<(VW-1)*T/2,t2=up?'Piano di sopra':'Piano di sotto';cx.font=`700 ${T*.42}px Fredoka,Rubik,sans-serif`;cx.textAlign='right';cx.textBaseline='top';cx.lineWidth=T*.1;cx.strokeStyle='#0f2a52';cx.lineJoin='round';cx.strokeText(t2,cv.width-T*.25,T*.18);cx.fillStyle='#ffd23f';cx.fillText(t2,cv.width-T*.25,T*.18)}
   if(theme==='xmas')snowfall();
   if(flash>0){cx.fillStyle=`rgba(255,255,255,${flash*.9})`;cx.fillRect(0,0,cv.width,cv.height)}
   fogDraw();replayLabel(W*T,T*.8);
@@ -1177,9 +1180,10 @@ function chips4(ids,cpu){const nm=['Scintilla','Bullone','Molla','Rondella','Dad
   return '<div class="who">'+ALL.map(i=>ids.includes(i)?`<span style="background:${COL[i]}">${nm[i]}</span>`:cpu&&i<4?`<span style="background:${COL[i]};opacity:.6">${nm[i]} (CPU)</span>`:`<span class="off">posto libero</span>`).join('')+'</div>'}
 function netHome(){netClose();
   netBox(`<h2>Gioca in rete</h2><p>Tutti i dispositivi devono essere collegati allo stesso Wi-Fi. Uno crea la partita, gli altri entrano con il codice. Fino a 6 giocatori.</p>
-   <div class="acts"><button class="go" id="nhost">Crea partita</button><button id="njoin">Entra con il codice</button></div>
+   <div class="acts"><button class="go" id="nhost">Crea partita</button><button id="njoin">Entra con il codice</button><button id="ntv">Schermo TV (questo dispositivo mostra e basta)</button></div>
    <p class="nst" id="nst" role="status"></p><button id="nback">Indietro</button>`);
   $('nhost').onclick=()=>{audio();goFull();hostCreate()};
+  $('ntv').onclick=()=>{audio();goFull();document.body.classList.add('full','tv');try{const q=document.documentElement.requestFullscreen?.();if(q)q.catch(()=>{})}catch(e){}hostCreate(true)};
   $('njoin').onclick=()=>{audio();netPick()};
   $('nback').onclick=()=>{$('ov3').hidden=true;menu()};
 }
@@ -1205,22 +1209,24 @@ function cast(m){if(!net||net.role!=='host')return;for(const c of net.conns.keys
 function setNetBody(slot){const bc=document.body.classList;bc.add('net','cpu');bc.remove('two','four');bc.toggle('client',net.role==='client');
   for(const id of['padL','padR'])$(id).style.setProperty('--pc',COL[slot]);fit()}
 /* host */
-async function hostCreate(){nst('Preparo la partita...');
+async function hostCreate(tv){nst('Preparo la partita...');
   try{await loadPeer()}catch(e){nst('Non riesco a scaricare il collegamento di rete: controlla la connessione a Internet.');return}
   const code=WORDS[(Math.random()*WORDS.length)|0]+(10+((Math.random()*90)|0));
   const peer=new Peer(pid(code),peerOpts());
-  net={role:'host',slot:0,rd:0,sq:0,gs:'',pq:{},peer,code,conns:new Map(),fill:false,ids:[0],cpu:new Set(),started:false,ev:[],sendT:0};
+  net={role:'host',tv:!!tv,slot:tv?-1:0,rd:0,sq:0,gs:'',pq:{},peer,code,conns:new Map(),fill:false,ids:tv?[]:[0],cpu:new Set(),started:false,ev:[],sendT:0};
   peer.on('open',()=>{if(net&&net.peer===peer)hostLobby()});
   peer.on('connection',c=>hostConn(c));
-  peer.on('error',e=>{if(!net||net.peer!==peer)return;if(e.type==='unavailable-id'){net=null;try{peer.destroy()}catch(_){}hostCreate();return}
+  peer.on('error',e=>{if(!net||net.peer!==peer)return;if(e.type==='unavailable-id'){net=null;try{peer.destroy()}catch(_){}hostCreate(tv);return}
     nst(e.type==='network'||e.type==='server-error'?'Non riesco a raggiungere il servizio di collegamento: controlla Internet.':'Problema di collegamento ('+e.type+').')});
 }
-const lobbyIds=()=>[0,...net.conns.values()].sort((a,b)=>a-b);
+const lobbyIds=()=>[...(net.tv?[]:[0]),...net.conns.values()].sort((a,b)=>a-b);
 function hostConn(c){
   c.on('open',()=>{if(!net||net.role!=='host')return;const used=[...net.conns.values()],s=[1,2,3,4,5].find(i=>!used.includes(i));
     if(net.started||s===undefined){try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),300);return}
-    net.conns.set(c,s);c.send({t:'hi',slot:s});cast({t:'lobby',ids:lobbyIds()});hostLobby()});
+    net.conns.set(c,s);c.send({t:'hi',slot:s,tv:net.tv?1:0});cast({t:'lobby',ids:lobbyIds(),tv:net.tv?1:0});hostLobby()});
   c.on('data',m=>{if(!net||!m||typeof m!=='object')return;const s=net.conns.get(c);if(s===undefined)return;
+    if(net.tv&&m.t==='go'&&!net.started){hostStart();return}                                   /* schermo TV: la partita la fa partire un giocatore */
+    if(net.tv&&m.t==='ok'&&net.started&&!$('ov2').hidden){const b=$('ovb').firstChild;if(b)b.click();return}
     if(m.t!=='p'||!net.started||!players)return;
     const p=players.find(q=>q.id===s);if(!p||!p.alive&&!p.spirit||m.rd!==net.rd)return;
     const q=num(m.q);if(q>(net.pq[s]||0)){net.pq[s]=q;   /* i messaggi possono arrivare fuori ordine: vale solo il più recente */
@@ -1235,7 +1241,7 @@ function hostConn(c){
   c.on('close',drop);c.on('error',drop);
 }
 function hostLobby(){if(!net||net.started)return;const ids=lobbyIds(),total=net.fill?4:ids.length;
-  netBox(`<h2>Partita creata</h2><p>Sugli altri dispositivi premi "Gioca in rete" e scrivi questo codice:</p><div class="code">${net.code.replace(/(\d+)$/,' $1')}</div>
+  netBox(`<h2>${net.tv?'Schermo TV':'Partita creata'}</h2><p>${net.tv?'Su tablet e telefoni premete "Gioca in rete", poi "Entra con il codice" e scegliete questo codice. La partita la fa partire uno di voi dal suo dispositivo.':'Sugli altri dispositivi premi "Gioca in rete" e scrivi questo codice:'}</p><div class="code">${net.code.replace(/(\d+)$/,' $1')}</div>
    ${chips4(ids,net.fill)}
    <span class="lbl">Scenario</span>
    <div class="seg" id="nth">${[['classic','Classico'],['candy','Pasticceria'],['pirate','Isola dei pirati'],['xmas','Natale']].map(([k,n])=>`<button data-th="${k}" aria-pressed="${theme===k}">${n}</button>`).join('')}</div>
@@ -1259,7 +1265,7 @@ function netSet(p,n){const ax=p.x+(p.tx-p.x)*(p.mv?p.t:0)+(p.ox||0),ay=p.y+(p.ty
 function hostStart(){const humans=lobbyIds();net.ids=net.fill?ALL.filter(i=>i<4||humans.includes(i)):humans;if(net.ids.length<2)return;
   net.cpu=new Set(net.ids.filter(i=>!humans.includes(i)));net.started=true;mode='net';setNetBody(0);$('ov3').hidden=true;
   lay=layPick;score=[0,0,0,0,0,0];newRound();cast({t:'start'});cast(snap())}
-function snap(){const ov=$('ov2').hidden?null:[$('ovt').textContent,$('ovp').textContent].map(x=>x.replace(/ \(tu\)/g,''));
+function snap(){const ov=$('ov2').hidden?null:[$('ovt').textContent,$('ovp').textContent,net.tv&&$('ovb').firstChild?$('ovb').firstChild.textContent:''].map(x=>x.replace(/ \(tu\)/g,''));
   const gs=g.join(''),gch=gs!==net.gs;net.gs=gs;
   return{t:'s',q:++net.sq,rd:net.rd,tm:teams?1:0,th:theme,lay,vw:VW,vh:VH,fc:state==='replay'?focusId:-1,W,H,g:gch?gs:undefined,pl:players.map(p=>[p.id,p.x,p.y,p.tx,p.ty,+p.t.toFixed(3),p.mv?1:0,p.dir,p.alive?1:0,+p.die.toFixed(2),+p.step.toFixed(2),p.max,p.r,p.lvS,p.spd,+p.sh.toFixed(2),+p.slow.toFixed(2),+p.frz.toFixed(2),p.pierce?1:0,p.rc?1:0,p.kick?1:0,+p.skate.toFixed(2),p.heart,+p.mag.toFixed(2),+p.gh.toFixed(2),p.mine?1:0,+p.inv.toFixed(2),p.tp,+p.gas.toFixed(2),p.gasM?1:0,p.trow?1:0,+p.fog.toFixed(2),p.spirit?1:0,+p.sc.toFixed(2),p.x0,p.x1]),
     b:bombs.map(b=>[b.k,+b.t.toFixed(2),b.o,b.pc?1:0,b.rc?1:0,b.kd,+b.kt.toFixed(2)]),mi:mines.map(m=>[m.k,m.o,+m.a.toFixed(2),m.gas?1:0]),fl:fly.map(f=>[f.sx,f.sy,f.k,+f.t.toFixed(2),f.o]),f:[...flames].map(([k,v])=>[k,+v.toFixed(2)]),pu:Object.entries(pu).map(([k,u])=>[+k,u.t]),
@@ -1275,11 +1281,12 @@ async function clientJoin(code){nst('Cerco la partita '+code+'...');
     e.type==='network'||e.type==='server-error'?'Non riesco a raggiungere il servizio di collegamento: controlla Internet.':'Collegamento non riuscito ('+e.type+').')});
 }
 function clientLobby(ids){const nm=['Scintilla','Bullone','Molla','Rondella','Dado','Vite'];
-  netBox(`<h2>Sei ${nm[net.slot]}!</h2>${chips4(ids,false)}<p>Aspetta che Scintilla faccia iniziare la partita.</p><button id="nleave">Esci</button>`);
+  netBox(`<h2>Sei ${nm[net.slot]}!</h2>${chips4(ids,false)}<p>${net.htv?'Si gioca guardando la TV. Quando ci siete tutti, uno di voi preme Inizia.':'Aspetta che Scintilla faccia iniziare la partita.'}</p>${net.htv?`<div class="seg"><button class="go" id="ngo" ${ids.length<2?'disabled':''}>Inizia</button><button id="nleave">Esci</button></div>`:'<button id="nleave">Esci</button>'}`);
+  if(net.htv)$('ngo').onclick=()=>{audio();try{net.conn.send({t:'go'})}catch(e){}};
   $('nleave').onclick=()=>{$('ov3').hidden=true;menu()}}
 function clientData(m){if(!m||typeof m!=='object')return;
-  if(m.t==='hi'&&[1,2,3,4,5].includes(m.slot)){net.slot=m.slot;clientLobby([0,m.slot])}
-  else if(m.t==='lobby'&&Array.isArray(m.ids)&&!net.started&&net.slot>0)clientLobby(m.ids.filter(i=>ALL.includes(i)));
+  if(m.t==='hi'&&[1,2,3,4,5].includes(m.slot)){net.slot=m.slot;net.htv=!!m.tv;clientLobby(m.tv?[m.slot]:[0,m.slot])}
+  else if(m.t==='lobby'&&Array.isArray(m.ids)&&!net.started&&net.slot>0)net.htv=!!m.tv,clientLobby(m.ids.filter(i=>ALL.includes(i)));
   else if(m.t==='full')nst('Questa partita è piena o è già iniziata.');
   else if(m.t==='start'){net.started=true;mode='net';setNetBody(net.slot);$('ov3').hidden=true;$('ov').hidden=true}
   else if(m.t==='s'&&net.started)applySnap(m);
@@ -1312,7 +1319,7 @@ function applySnap(s){const w=num(s.W)|0,h=num(s.H)|0,q=num(s.q);if(w<5||h<5||w>
   net.cpu=new Set((s.cpu||[]).filter(i=>ALL.includes(i)));
   const sc=(s.sc||[]).slice(0,6).map(num),tg=num(s.tg)||3;if(sc.join()!==score.join()||tg!==target||net.hudN!==players.length){score=sc;target=tg;net.hudN=players.length;hud()}
   const ov=Array.isArray(s.ov)?String(s.ov[0])+'|'+String(s.ov[1]):'';
-  if(ov!==net.ov){net.ov=ov;if(ov){showOv(String(s.ov[0]),String(s.ov[1]),[['Esci',menu]])}else $('ov2').hidden=true}
+  if(ov!==net.ov){net.ov=ov;if(ov){const nx=net.htv&&typeof s.ov[2]==='string'&&s.ov[2]?[[s.ov[2].slice(0,24),()=>{try{net.conn.send({t:'ok'})}catch(e){}}]]:[];showOv(String(s.ov[0]),String(s.ov[1]),[...nx,['Esci',menu]])}else $('ov2').hidden=true}
 }
 function clientTick(dt){tickFx(dt);
   for(const[k,v]of flames){if(v-dt<=0)flames.delete(k);else flames.set(k,v-dt)}
